@@ -1,0 +1,85 @@
+import requests
+import json
+
+def identificadores(provincia):
+    """
+    provincia: "GUADALAJARA" | "TOLEDO" | "CIUDADAD REAL" | "CUENCA" | "ALBACETE" 
+    """
+    with open("estaciones.json", "r", encoding="utf-8") as f:
+        estaciones = json.load(f)
+
+    string_estaciones = ""
+    for estacion in estaciones:
+        if estacion.get("provincia") == provincia:
+            string_estaciones +=  estacion.get("indicativo") + "," 
+    return string_estaciones[:-1] # DEVUELVE UNA STRING: "4007Y,4091Y,4096Y,7066Y,7067Y,7072Y,7096B,7103Y,8175,8177A,8178D,8198Y"
+
+
+def solicitud(fecha_ini, fecha_fin, id_estaciones):
+    """
+    fecha_ini: "AAAA-MM-DD"
+    fecha_fin: "AAAA-MM-DD"
+    id_estaciones: "identificacion1,identificacion2,...."
+    """
+    #CREACION DE URL
+    url = "https://opendata.aemet.es/opendata/api/valores/climatologicos/diarios/datos/fechaini/"
+    url += fecha_ini + "T00%3A00%3A00UTC/fechafin/" + fecha_fin + "T23%3A59%3A59UTC/estacion/" + id_estaciones
+
+    #PONER VUESTRA API KEY
+    mi_api_key = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkYW5pZWxyaWNhOUBnbWFpbC5jb20iLCJqdGkiOiIxMzIyYjE1ZC1lMjllLTRhMDMtOGVlMi01MGVlNjkxOTI4YjMiLCJpc3MiOiJBRU1FVCIsImlhdCI6MTc2ODU1MTQ3MSwidXNlcklkIjoiMTMyMmIxNWQtZTI5ZS00YTAzLThlZTItNTBlZTY5MTkyOGIzIiwicm9sZSI6IiJ9.iS6RldESa_M6jS9iTUZVSqO7U-g1lJPPIPqliGgGB6U"
+    querystring = {"api_key":mi_api_key}
+
+    headers = {
+        'cache-control': "no-cache"
+        }
+
+    #OBTENEMOS RESPUESTA
+    response = requests.request("GET", url, headers=headers, params=querystring)
+    response = response.json()
+
+    #VOLVEMOS A HACER LA SOLICITUD EN CASO DE QUE NO HAYA SIDO EXISTOSA
+    while (response["estado"] != 200):
+        response = requests.request("GET", url, headers=headers, params=querystring)
+        response = response.json()
+
+
+    url_datos= response["datos"]
+
+    response = requests.request("GET", url_datos, headers=headers)
+
+
+    return response.json() # Devuelve cadena json
+
+
+
+############### INICIO EJECUCION #######################################
+
+#Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
+provincia = "GUADALAJARA"
+id_estaciones = identificadores(provincia)
+
+
+#Fecha de inicio
+anyo_inicio = "2021"
+anyo_actual = "2026"
+anyo = int(anyo_inicio)
+
+while anyo <= int(anyo_actual):
+    anyo_str = str(anyo)
+
+    enero = anyo_str + "-01-01"
+    junio = anyo_str + "-06-30"
+    julio = anyo_str + "-07-01"
+    diciembre = anyo_str + "-12-31"
+
+
+    response_1 = solicitud(enero, junio, id_estaciones)
+    response_2 = solicitud(julio, diciembre, id_estaciones)
+
+    with open(f"{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
+        json.dump(response_1, f, ensure_ascii=False, indent=2)
+
+    with open(f"{anyo_str}_{provincia}_2.json", "w", encoding="utf-8") as f:
+        json.dump(response_2, f, ensure_ascii=False, indent=2)
+
+    anyo += 1
