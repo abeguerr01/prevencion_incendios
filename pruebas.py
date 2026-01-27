@@ -54,7 +54,7 @@ def solicitud(fecha_ini, fecha_fin, id_estaciones):
 
 ############### INICIO EJECUCION #######################################
 
-#Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
+#Todas las estaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
 provincia = "GUADALAJARA"
 id_estaciones = identificadores(provincia)
 
