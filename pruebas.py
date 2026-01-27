@@ -1,11 +1,12 @@
 import requests
 import json
+import time
 
 def identificadores(provincia):
     """
     provincia: "GUADALAJARA" | "TOLEDO" | "CIUDADAD REAL" | "CUENCA" | "ALBACETE" 
     """
-    with open("estaciones.json", "r", encoding="utf-8") as f:
+    with open("datos/estaciones.json", "r", encoding="utf-8") as f:
         estaciones = json.load(f)
 
     string_estaciones = ""
@@ -54,14 +55,14 @@ def solicitud(fecha_ini, fecha_fin, id_estaciones):
 
 ############### INICIO EJECUCION #######################################
 
-#Todas las estaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
+#Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
 provincia = "GUADALAJARA"
 id_estaciones = identificadores(provincia)
 
 
 #Fecha de inicio
-anyo_inicio = "2021"
-anyo_actual = "2026"
+anyo_inicio = "2022"
+anyo_actual = "2025"
 anyo = int(anyo_inicio)
 
 while anyo <= int(anyo_actual):
@@ -74,7 +75,10 @@ while anyo <= int(anyo_actual):
 
 
     response_1 = solicitud(enero, junio, id_estaciones)
+    time.sleep(10)
+
     response_2 = solicitud(julio, diciembre, id_estaciones)
+    time.sleep(10)
 
     with open(f"{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
         json.dump(response_1, f, ensure_ascii=False, indent=2)
