@@ -61,7 +61,7 @@ id_estaciones = identificadores(provincia)
 
 
 #Fecha de inicio
-anyo_inicio = "2022"
+anyo_inicio = "2015"
 anyo_actual = "2025"
 anyo = int(anyo_inicio)
 
