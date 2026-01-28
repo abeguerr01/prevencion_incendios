@@ -16,7 +16,7 @@ def identificadores(provincia):
     return string_estaciones[:-1] # DEVUELVE UNA STRING: "4007Y,4091Y,4096Y,7066Y,7067Y,7072Y,7096B,7103Y,8175,8177A,8178D,8198Y"
 
 
-def solicitud(fecha_ini, fecha_fin, id_estaciones):
+def solicitud(fecha_ini, fecha_fin, id_estaciones, api):
     """
     fecha_ini: "AAAA-MM-DD"
     fecha_fin: "AAAA-MM-DD"
@@ -27,7 +27,7 @@ def solicitud(fecha_ini, fecha_fin, id_estaciones):
     url += fecha_ini + "T00%3A00%3A00UTC/fechafin/" + fecha_fin + "T23%3A59%3A59UTC/estacion/" + id_estaciones
 
     #PONER VUESTRA API KEY
-    mi_api_key = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkYW5pZWxyaWNhOUBnbWFpbC5jb20iLCJqdGkiOiIxMzIyYjE1ZC1lMjllLTRhMDMtOGVlMi01MGVlNjkxOTI4YjMiLCJpc3MiOiJBRU1FVCIsImlhdCI6MTc2ODU1MTQ3MSwidXNlcklkIjoiMTMyMmIxNWQtZTI5ZS00YTAzLThlZTItNTBlZTY5MTkyOGIzIiwicm9sZSI6IiJ9.iS6RldESa_M6jS9iTUZVSqO7U-g1lJPPIPqliGgGB6U"
+    mi_api_key = api
     querystring = {"api_key":mi_api_key}
 
     headers = {
@@ -51,39 +51,48 @@ def solicitud(fecha_ini, fecha_fin, id_estaciones):
 
     return response.json() # Devuelve cadena json
 
+def printear(mensaje):
+    print(mensaje)
 
 
-############### INICIO EJECUCION #######################################
 
-#Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
-provincia = "GUADALAJARA"
-id_estaciones = identificadores(provincia)
+####################################### INICIO EJECUCION #######################################
 
+def start():
 
-#Fecha de inicio
-anyo_inicio = "2015"
-anyo_actual = "2025"
-anyo = int(anyo_inicio)
+    #Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
+    provincia = "GUADALAJARA"
+    id_estaciones = identificadores(provincia)
 
-while anyo <= int(anyo_actual):
-    anyo_str = str(anyo)
-
-    enero = anyo_str + "-01-01"
-    junio = anyo_str + "-06-30"
-    julio = anyo_str + "-07-01"
-    diciembre = anyo_str + "-12-31"
+    with open("APIS.json", "r") as archivo:
+        japi = json.load(archivo)
+    api = japi["Daniel"] #Aqui podemos ajustar mas facilmente la api que queremos usar
 
 
-    response_1 = solicitud(enero, junio, id_estaciones)
-    time.sleep(10)
+    #Fecha de inicio
+    anyo_inicio = "2015"
+    anyo_actual = "2025"
+    anyo = int(anyo_inicio)
 
-    response_2 = solicitud(julio, diciembre, id_estaciones)
-    time.sleep(10)
+    while anyo <= int(anyo_actual):
+        anyo_str = str(anyo)
 
-    with open(f"Output/AEMET/{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
-        json.dump(response_1, f, ensure_ascii=False, indent=2)
+        enero = anyo_str + "-01-01"
+        junio = anyo_str + "-06-30"
+        julio = anyo_str + "-07-01"
+        diciembre = anyo_str + "-12-31"
 
-    with open(f"Output/AEMET/{anyo_str}_{provincia}_2.json", "w", encoding="utf-8") as f:
-        json.dump(response_2, f, ensure_ascii=False, indent=2)
 
-    anyo += 1
+        response_1 = solicitud(enero, junio, id_estaciones, api)
+        time.sleep(10)
+
+        response_2 = solicitud(julio, diciembre, id_estaciones, api)
+        time.sleep(10)
+
+        with open(f"Output/AEMET/{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
+            json.dump(response_1, f, ensure_ascii=False, indent=2)
+
+        with open(f"Output/AEMET/{anyo_str}_{provincia}_2.json", "w", encoding="utf-8") as f:
+            json.dump(response_2, f, ensure_ascii=False, indent=2)
+
+        anyo += 1
