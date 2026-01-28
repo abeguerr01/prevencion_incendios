@@ -6,7 +6,7 @@ def identificadores(provincia):
     """
     provincia: "GUADALAJARA" | "TOLEDO" | "CIUDADAD REAL" | "CUENCA" | "ALBACETE" 
     """
-    with open("datos/estaciones.json", "r", encoding="utf-8") as f:
+    with open("data/estaciones.json", "r", encoding="utf-8") as f:
         estaciones = json.load(f)
 
     string_estaciones = ""
@@ -80,10 +80,10 @@ while anyo <= int(anyo_actual):
     response_2 = solicitud(julio, diciembre, id_estaciones)
     time.sleep(10)
 
-    with open(f"{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
+    with open(f"Output/AEMET/{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
         json.dump(response_1, f, ensure_ascii=False, indent=2)
 
-    with open(f"{anyo_str}_{provincia}_2.json", "w", encoding="utf-8") as f:
+    with open(f"Output/AEMET/{anyo_str}_{provincia}_2.json", "w", encoding="utf-8") as f:
         json.dump(response_2, f, ensure_ascii=False, indent=2)
 
     anyo += 1
