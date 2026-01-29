@@ -64,7 +64,7 @@ def start():
     provincia = "GUADALAJARA"
     id_estaciones = identificadores(provincia)
 
-    with open("APIS.json", "r") as archivo:
+    with open("data/APIs.json", "r") as archivo:
         japi = json.load(archivo)
     api = japi["Daniel"] #Aqui podemos ajustar mas facilmente la api que queremos usar
 
