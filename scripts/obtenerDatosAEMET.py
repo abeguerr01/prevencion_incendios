@@ -66,7 +66,7 @@ def start():
 
     with open("data/APIs.json", "r") as archivo:
         japi = json.load(archivo)
-    api = japi["Daniel"] #Aqui podemos ajustar mas facilmente la api que queremos usar
+    api = japi["Alejandro"] #Aqui podemos ajustar mas facilmente la api que queremos usar
 
 
     #Fecha de inicio
