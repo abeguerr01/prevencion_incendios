@@ -1,6 +1,50 @@
 import requests
 import json
 import time
+from collections import defaultdict
+from datetime import datetime
+
+
+def prec_a_float(prec):
+    if prec is None:
+        return 0.0
+    prec = prec.strip()
+    if prec.lower() == "ip" or prec == "":
+        return 0.0
+    return float(prec.replace(",", "."))
+
+
+
+def añadir_prec_ultimos_3_dias(datos):
+    """
+    datos: lista de diccionarios (JSON de AEMET)
+    Modifica la lista añadiendo el campo 'prec_ultimos_3_dias'
+    """
+
+    # Agrupar por estación
+    estaciones = defaultdict(list)
+    for d in datos:
+        estaciones[d["indicativo"]].append(d)
+
+    # Procesar cada estación
+    for indicativo, registros in estaciones.items():
+        # Ordenar por fecha
+        registros.sort(key=lambda x: datetime.strptime(x["fecha"], "%Y-%m-%d"))
+
+        # Precipitaciones ya convertidas
+        precs = [prec_a_float(r.get("prec")) for r in registros]
+
+        for i, registro in enumerate(registros):
+            # Ventana de 3 días (se puede cambiar en funcion d la formula, los dias que se quieran, etc...)
+            inicio = max(0, i - 2)
+            lluvia_3d = sum(precs[inicio:i + 1])
+
+            # Añadimos el nuevo campo
+            registro["prec_ultimos_3_dias"] = round(lluvia_3d, 2)
+
+    return datos
+
+
 
 def identificadores(provincia):
     """
@@ -88,6 +132,9 @@ def start():
 
         response_2 = solicitud(julio, diciembre, id_estaciones, api)
         time.sleep(10)
+
+        response_1 = añadir_prec_ultimos_3_dias(response_1)
+        response_2 = añadir_prec_ultimos_3_dias(response_2)
 
         with open(f"Output/AEMET/{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
             json.dump(response_1, f, ensure_ascii=False, indent=2)
