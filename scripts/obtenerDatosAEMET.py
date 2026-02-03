@@ -102,7 +102,7 @@ def printear(mensaje):
 
 ####################################### INICIO EJECUCION #######################################
 
-def run():
+def start():
 
     #Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
     provincia = "GUADALAJARA"

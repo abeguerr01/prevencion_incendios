@@ -1,5 +1,3 @@
-import scripts.obtenerDatosEGIF as egif
-import scripts.obtenerDatosAEMET as aemet
+import scripts.obtenerDatosAEMET as pr
 
-egif.run()
-aemet.run()
+pr.start()

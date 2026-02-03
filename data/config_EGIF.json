@@ -3,11 +3,6 @@
     "anio_fin":2026,
     "ComunidadAutonoma":"CASTILLA-MANCHA",
     "Provincia":"GUADALAJARA",
-    "Municipio":null,
-    "ComarcaIsla":null,
-
-    "borrarDirectorio": true,
-    "nameZip": "Xlsx",
-    "nameCSV": "fichero",
-    "nameJson": "archivo"
+    "Municipio":"",
+    "ComarcaIsla":""
 }
