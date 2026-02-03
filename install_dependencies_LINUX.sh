@@ -1,35 +1,51 @@
 #!/bin/bash
 
-# Colores para que se vea mejor la terminal
-VERDE='\033[0;32m'
-ROJO='\033[0;31m'
-NC='\033[0m' # Sin color
+# Obtener el directorio donde está el script
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+cd "$DIR"
 
-echo -e "${VERDE}====================================================${NC}"
-echo -e "   Instalador de Dependencias Python para Linux"
-echo -e "${VERDE}====================================================${NC}"
+echo "===================================================="
+echo "    Instalador de Dependencias Python (Linux)"
+echo "===================================================="
 
-# 1. Verificar si Python está instalado
-if ! command -v python3 &> /dev/null; then
-    echo -e "${ROJO}[ERROR] Python3 no está instalado.${NC}"
-    exit 1
-fi
-
-# 2. Verificar si el archivo requirements.txt existe
-if [ ! -f "requirements.txt" ]; then
-    echo -e "${ROJO}[ERROR] No se encontró requirements.txt en esta carpeta.${NC}"
-    exit 1
-fi
-
-# 3. Actualizar pip
-echo -e "\n[+] Actualizando pip..."
-python3 -m pip install --upgrade pip
-
-# 4. Instalar dependencias
-echo -e "[+] Instalando librerías desde requirements.txt..."
-if python3 -m pip install -r requirements.txt; then
-    echo -e "\n${VERDE}[ÉXITO] Todas las librerías se instalaron correctamente.${NC}"
+# Buscar python3 o python
+if command -v python3 >/dev/null 2>&1; then
+    PYCMD="python3"
+elif command -v python >/dev/null 2>&1; then
+    PYCMD="python"
 else
-    echo -e "\n${ROJO}[!] Hubo errores durante la instalación.${NC}"
+    echo "[ERROR] Python no esta instalado. Instalalo con: sudo apt install python3"
+    echo ""
+    read -n 1 -s -r -p "Presione una tecla para continuar..."
     exit 1
 fi
+
+# Verificar el archivo requirements.txt
+if [ ! -f "requirements.txt" ]; then
+    echo "[ERROR] No se encontro el archivo requirements.txt en $DIR"
+    echo ""
+    read -n 1 -s -r -p "Presione una tecla para continuar..."
+    exit 1
+fi
+
+echo "[+] Actualizando pip..."
+$PYCMD -m pip install --upgrade pip
+
+echo "[+] Instalando librerias desde requirements.txt..."
+$PYCMD -m pip install -r requirements.txt
+
+if [ $? -eq 0 ]; then
+    echo ""
+    echo "===================================================="
+    echo "    [EXITO] Todas las librerias se instalaron bien."
+    echo "===================================================="
+else
+    echo ""
+    echo "[!] Hubo errores durante la instalacion."
+fi
+
+echo ""
+# Mensaje solicitado
+read -n 1 -s -r -p "Presione una tecla para continuar..."
+echo ""
+exit 0
