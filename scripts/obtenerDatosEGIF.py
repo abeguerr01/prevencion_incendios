@@ -2,6 +2,7 @@ import asyncio
 import os
 import zipfile
 import json
+import pandas as pd
 from playwright.async_api import async_playwright
 
 async def run():
@@ -15,7 +16,7 @@ async def run():
     municipio = dataScrapper["Municipio"]
     comarcaIsla = dataScrapper["ComarcaIsla"]
 
-    output_dir = "EGIF"
+    output_dir = "Output/EGIF"
     path_zip = os.path.join(output_dir, "Xlsx.zip")
     
     if not os.path.exists(output_dir):
@@ -41,60 +42,84 @@ async def run():
             }}""")
 
             # 2. Seleccion de region
-            print(f"inyectando datos de la region\nComunidad Autonoma = {comunidadAutonoma}\nProvincia = {provincia}\nMunicipio = {municipio}\nComarca/Isla = {comarcaIsla}")
-            # campo = page.locator('input.default').nth(0)
-            # await campo.fill(comunidadAutonoma)
-
-            # Rellenar Comunidad Autónoma y seleccionar la opción coincidente
-            await page.wait_for_selector('input.default', timeout=10000)
-            await page.locator('input.default').nth(0).fill(comunidadAutonoma)
-            # esperar a que aparezca la opción con el texto exacto y clickarla; si falla, usar teclado
-            try:
-                await page.wait_for_selector(f'text="{comunidadAutonoma}"', timeout=5000)
-                await page.locator(f'text="{comunidadAutonoma}"').first.click()
-            except Exception:
-                await page.locator('input.default').nth(0).press('ArrowDown')
+            print(f"Seleccionando datos de la region\nComunidad Autonoma = {comunidadAutonoma}\nProvincia = {provincia}\nMunicipio = {municipio}\nComarca/Isla = {comarcaIsla}")
+            
+            #Comunidad Autonoma
+            if comunidadAutonoma and str(comunidadAutonoma).strip():
+                await page.locator('input.default').nth(0).fill(comunidadAutonoma)
+                await page.locator('input.default').nth(0).fill(comunidadAutonoma)
+                await page.locator('input.default').nth(0).press('ArrowLeft')
                 await page.locator('input.default').nth(0).press('Enter')
+            print("comunidad obtenida")
+            #Provincia
+            if provincia and str(provincia).strip():
+                await page.locator('input.default').nth(0).fill(provincia)
+                await page.locator('input.default').nth(0).fill(provincia)
+                await page.locator('input.default').nth(0).press('ArrowLeft')
+                await page.locator('input.default').nth(0).press('Enter')
+            print("provincia filtrado")
 
-            # Rellenar Provincia y seleccionar la opción coincidente
-            await page.locator('input.default').nth(1).fill(provincia)
-            try:
-                await page.wait_for_selector(f'text="{provincia}"', timeout=5000)
-                await page.locator(f'text="{provincia}"').first.click()
-            except Exception:
-                await page.locator('input.default').nth(1).press('ArrowDown')
-                await page.locator('input.default').nth(1).press('Enter')
+            #Municipio
+            if municipio and str(municipio).strip():
+                await page.locator('input.default').nth(0).fill(municipio)
+                #time.sleep(1)
+                await page.locator('input.default').nth(0).fill(municipio)
+                await page.locator('input.default').nth(0).press('ArrowLeft')
+                await page.locator('input.default').nth(0).press('Enter')
+            print("municipio filtrado")
 
-            # 2. Click en Buscar
+            if comarcaIsla and str(comarcaIsla).strip():
+                await page.locator('input.default').nth(0).fill(comarcaIsla)
+                await page.locator('input.default').nth(0).fill(comarcaIsla)
+                await page.locator('input.default').nth(0).press('ArrowLeft')
+                await page.locator('input.default').nth(0).press('Enter')
+            print("comarca filtrado")
+
+            # 3. Click en Buscar
             print("Ejecutando búsqueda...")
-            await page.click("#btnBuscar")
+            await page.click("#btnBusqueda")
+            #time.sleep(5)
+            print("Esperando carga...")
+            await page.wait_for_load_state("networkidle")
+            await page.click("#idExportacionDatos")
             
-            # Esperamos a que el spinner desaparezca
-            await page.wait_for_selector("#waiting", state="hidden", timeout=30000)
-            await page.wait_for_timeout(2000) # Pausa de seguridad
+            print("Seleccionando opcion...")
+            await page.click("label[for='idTipoExportacionExcelResumen']")
+            await page.wait_for_load_state("networkidle")
 
-            # 3. Abrir Modal de Exportación
-            print("Abriendo menú de exportación...")
-            await page.click("#btnExportar")
+            print("Exportando...")
+            await page.click("#btnExportarDatosFullxmlCapitulosZip")
+            await page.wait_for_load_state("networkidle")
 
-            # 4. Descarga final (ID btnExportarDatos dentro del modal)
-            print("Iniciando descarga...")
+            print("Descargando...")
             async with page.expect_download() as download_info:
-                await page.click("#btnExportarDatos")
-            
-            download = await download_info.value
-            await download.save_as(path_zip)
-            print(f"Archivo guardado en: {path_zip}")
+                await page.click("#btnDescargaXmlCapitulos")
 
+            download = await download_info.value
+
+
+
+            # Guardar el archivo donde quieras
+            await download.save_as(path_zip) #download.suggested_filename)
+            
             # 5. Descomprimir
             print("Descomprimiendo...")
             with zipfile.ZipFile(path_zip, 'r') as zip_ref:
                 zip_ref.extractall(output_dir)
             print(f"Proceso finalizado. Datos en carpeta '{output_dir}'.")
+            
+            df = pd.read_excel("EGIFXlsx.xlsx")
+            # Convertir a CSV y guardar
+            df.to_csv("archivo.csv", index=False, encoding="utf-8")
+
+            # Convertir a JSON y guardar
+            json_data = df.to_json(orient='records', indent=4, ensure_ascii=False)
+            with open("archivo.json", "w", encoding="utf-8") as f:
+                f.write(json_data)
 
         except Exception as e:
             print(f"Error: {e}")
-            await page.screenshot(path="error_fatal.png")
+            await page.screenshot(path="error.png")
         finally:
             await browser.close()
 

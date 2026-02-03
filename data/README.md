@@ -1,0 +1,28 @@
+# config_EGIF.json
+Debes rellenar los siguientes campos o poner "null" o dejarlo "" a los que no sean necesarios:  
+- anio_inicio -> Año desde el cual el programa buscará los incendios (**Obligatorio**).
+- anio_fin -> Año hasta el cual el programa buscará los incendios (**Obligatorio**).
+- ComunidadAutonoma -> La comunidad autonoma en donde quieres buscar.
+    - ANDALUCIA
+    - ARAGON
+    - ASTURIAS
+    - C. VALENCIANA
+    - CANARIAS
+    - CANTABRIA
+    - CASTILLA Y LEON
+    - CASTILLA-MANCHA
+    - CATALUÑA
+    - CEUTA
+    - EUSKADI
+    - EXTREMADURA
+    - GALICIA
+    - ILLES BALEARS
+    - LA RIOJA
+    - MADRID
+    - MELILLA
+    - MURCIA
+    - NAVARRA
+    - OTRO PAIS (Sin consultas)
+- Provincia -> La provincia en donde quieres buscar (Debes haber seleccionado una comunidad autonoma).
+- Municipio -> Municipio en donde quieres buscar (Debes haber seleccionado una provincia).
+- ComarcaIsla -> Comarca en donde quieres buscar (Debes haber seleccionado un municipio).
