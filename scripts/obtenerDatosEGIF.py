@@ -1,11 +1,20 @@
 import asyncio
 import os
 import zipfile
+import json
 from playwright.async_api import async_playwright
 
 async def run():
-    anio_inicio = "2021"
-    anio_fin = "2026"
+    with open("data/config_EGIF.json", "r") as f:
+        dataScrapper = json.load(f)
+
+    anio_inicio = dataScrapper["anio_inicio"]
+    anio_fin = dataScrapper["anio_fin"]
+    comunidadAutonoma = dataScrapper["ComunidadAutonoma"]
+    provincia = dataScrapper["Provincia"]
+    municipio = dataScrapper["Municipio"]
+    comarcaIsla = dataScrapper["ComarcaIsla"]
+
     output_dir = "EGIF"
     path_zip = os.path.join(output_dir, "Xlsx.zip")
     
@@ -25,11 +34,36 @@ async def run():
             # Esto ignora si el panel está colapsado o si el input es invisible
             print(f"Inyectando años mediante JS: {anio_inicio} - {anio_fin}")
             await page.evaluate(f"""() => {{
-                const d = document.getElementById('FechaDesde');
-                const h = document.getElementById('FechaHasta');
+                const d = document.getElementById('txtNumAnioDesde');
+                const h = document.getElementById('txtNumAnioHasta');
                 if(d) {{ d.value = '{anio_inicio}'; d.dispatchEvent(new Event('change')); }}
                 if(h) {{ h.value = '{anio_fin}'; h.dispatchEvent(new Event('change')); }}
             }}""")
+
+            # 2. Seleccion de region
+            print(f"inyectando datos de la region\nComunidad Autonoma = {comunidadAutonoma}\nProvincia = {provincia}\nMunicipio = {municipio}\nComarca/Isla = {comarcaIsla}")
+            # campo = page.locator('input.default').nth(0)
+            # await campo.fill(comunidadAutonoma)
+
+            # Rellenar Comunidad Autónoma y seleccionar la opción coincidente
+            await page.wait_for_selector('input.default', timeout=10000)
+            await page.locator('input.default').nth(0).fill(comunidadAutonoma)
+            # esperar a que aparezca la opción con el texto exacto y clickarla; si falla, usar teclado
+            try:
+                await page.wait_for_selector(f'text="{comunidadAutonoma}"', timeout=5000)
+                await page.locator(f'text="{comunidadAutonoma}"').first.click()
+            except Exception:
+                await page.locator('input.default').nth(0).press('ArrowDown')
+                await page.locator('input.default').nth(0).press('Enter')
+
+            # Rellenar Provincia y seleccionar la opción coincidente
+            await page.locator('input.default').nth(1).fill(provincia)
+            try:
+                await page.wait_for_selector(f'text="{provincia}"', timeout=5000)
+                await page.locator(f'text="{provincia}"').first.click()
+            except Exception:
+                await page.locator('input.default').nth(1).press('ArrowDown')
+                await page.locator('input.default').nth(1).press('Enter')
 
             # 2. Click en Buscar
             print("Ejecutando búsqueda...")
