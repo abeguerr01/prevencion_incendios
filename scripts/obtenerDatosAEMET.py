@@ -16,30 +16,50 @@ def prec_a_float(prec):
 
 def añadir_prec_efectiva_7_dias(datos, alpha=0.4):
     """
-    datos: lista de diccionarios (JSON de AEMET)
-    alpha: coeficiente de decaimiento exponencial
-    Añade el campo 'prec_efectiva_7_dias'
+    Calcula la precipitación efectiva de los últimos 7 días para cada registro de cada estación.
+
+    Parámetros:
+    - datos: lista de diccionarios con los datos de AEMET (cada diccionario = un día de una estación)
+    - alpha: coeficiente de decaimiento exponencial (default=0.4)
+
+    Añade un nuevo campo 'prec_efectiva_7_dias' a cada registro y devuelve la lista modificada.
     """
 
+    # Creamos un diccionario donde cada clave es el identificador de la estación
+    # y cada valor es una lista de sus registros diarios
     estaciones = defaultdict(list)
     for d in datos:
         estaciones[d["indicativo"]].append(d)
 
+    # Procesamos cada estación por separado
     for indicativo, registros in estaciones.items():
+        # Ordenamos los registros de la estación por fecha ascendente
         registros.sort(key=lambda x: datetime.strptime(x["fecha"], "%Y-%m-%d"))
 
+        # Convertimos las precipitaciones a float, usando la función que maneja "IP", comas, etc.
         precs = [prec_a_float(r.get("prec")) for r in registros]
 
+        # Calculamos la precipitación efectiva para cada día
         for i, registro in enumerate(registros):
+            # Definimos el inicio de la ventana de 7 días
+            # max(0, i-6) evita índices negativos al inicio de los registros
             inicio = max(0, i - 6)
 
+            # Inicializamos la variable que acumulará la precipitación efectiva
             prec_efectiva = 0.0
+
+            # Recorremos los días de la ventana de 7 días (día actual + 6 anteriores como máximo)
             for j in range(inicio, i + 1):
+                # n = número de días hacia atrás respecto al día actual
                 n = i - j
+                # Aplicamos el decaimiento exponencial a cada precipitación y sumamos
+                # Cuanto más antiguo es el día, menor peso tiene
                 prec_efectiva += precs[j] * math.exp(-alpha * n)
 
+            # Guardamos el resultado redondeado a 2 decimales en el diccionario
             registro["prec_efectiva_7_dias"] = round(prec_efectiva, 2)
 
+    # Devolvemos la lista original modificada con el nuevo campo
     return datos
 
 
