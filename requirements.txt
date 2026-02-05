@@ -1,4 +1,4 @@
-playwright
+pytest-playwright
 pandas
 openpyxl
 requests
