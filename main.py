@@ -1,5 +1,5 @@
 import scripts.obtenerDatosEGIF as egif
 import scripts.obtenerDatosAEMET as aemet
 
-egif.run()
+egif.run
 aemet.run()

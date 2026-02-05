@@ -3,7 +3,7 @@ import json
 import time
 from collections import defaultdict
 from datetime import datetime
-
+import math
 
 def prec_a_float(prec):
     if prec is None:
@@ -14,36 +14,33 @@ def prec_a_float(prec):
     return float(prec.replace(",", "."))
 
 
-
-def añadir_prec_ultimos_3_dias(datos):
+def añadir_prec_efectiva_7_dias(datos, alpha=0.4):
     """
     datos: lista de diccionarios (JSON de AEMET)
-    Modifica la lista añadiendo el campo 'prec_ultimos_3_dias'
+    alpha: coeficiente de decaimiento exponencial
+    Añade el campo 'prec_efectiva_7_dias'
     """
 
-    # Agrupar por estación
     estaciones = defaultdict(list)
     for d in datos:
         estaciones[d["indicativo"]].append(d)
 
-    # Procesar cada estación
     for indicativo, registros in estaciones.items():
-        # Ordenar por fecha
         registros.sort(key=lambda x: datetime.strptime(x["fecha"], "%Y-%m-%d"))
 
-        # Precipitaciones ya convertidas
         precs = [prec_a_float(r.get("prec")) for r in registros]
 
         for i, registro in enumerate(registros):
-            # Ventana de 3 días (se puede cambiar en funcion d la formula, los dias que se quieran, etc...)
-            inicio = max(0, i - 2)
-            lluvia_3d = sum(precs[inicio:i + 1])
+            inicio = max(0, i - 6)
 
-            # Añadimos el nuevo campo
-            registro["prec_ultimos_3_dias"] = round(lluvia_3d, 2)
+            prec_efectiva = 0.0
+            for j in range(inicio, i + 1):
+                n = i - j
+                prec_efectiva += precs[j] * math.exp(-alpha * n)
+
+            registro["prec_efectiva_7_dias"] = round(prec_efectiva, 2)
 
     return datos
-
 
 
 def identificadores(provincia):
@@ -133,8 +130,8 @@ def run():
         response_2 = solicitud(julio, diciembre, id_estaciones, api)
         time.sleep(10)
 
-        response_1 = añadir_prec_ultimos_3_dias(response_1)
-        response_2 = añadir_prec_ultimos_3_dias(response_2)
+        response_1 = añadir_prec_efectiva_7_dias(response_1)
+        response_2 = añadir_prec_efectiva_7_dias(response_2)
 
         with open(f"Output/AEMET/{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
             json.dump(response_1, f, ensure_ascii=False, indent=2)
