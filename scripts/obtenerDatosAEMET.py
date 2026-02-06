@@ -5,6 +5,18 @@ from collections import defaultdict
 from datetime import datetime
 import math
 
+def precipitacion_efectiva():
+    """
+    P(t) = P₀ * e ^ ( -k ( t - t₀ ) ) 
+
+    Donde:
+
+    P₀ es la precipitación inicial,
+    k es una constante de decaimiento,
+    t es el tiempo,
+    t₀ es un tiempo de referencia. 
+    """
+
 def prec_a_float(prec):
     if prec is None:
         return 0.0
