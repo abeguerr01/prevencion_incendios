@@ -6,7 +6,7 @@
     "Municipio":null,
     "ComarcaIsla":null,
 
-    "borrarDirectorio": true,
+    "borrarDirectorio": false,
     "nameZip": "Xlsx",
     "nameCSV": "fichero",
     "nameJson": "archivo"
