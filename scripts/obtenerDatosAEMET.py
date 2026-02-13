@@ -144,8 +144,6 @@ def run():
         response_2 = solicitud(julio, diciembre, id_estaciones, api)
         time.sleep(10)
 
-        response_1 = añadir_prec_ultimos_3_dias(response_1)
-        response_2 = añadir_prec_ultimos_3_dias(response_2)
 
         with open(f"Output/AEMET/{anyo_str}_{provincia}_1.json", "w", encoding="utf-8") as f:
             json.dump(response_1, f, ensure_ascii=False, indent=2)
