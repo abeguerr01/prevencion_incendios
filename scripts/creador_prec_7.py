@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timedelta
 import math
-import os  # <-- IMPORTANTE
+import os
 
 def calcula_Pefectiva(lluvias):
     if not isinstance(lluvias, list) or len(lluvias) != 7:
