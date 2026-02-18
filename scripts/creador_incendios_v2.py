@@ -88,27 +88,23 @@ def añadir_estacion_mas_cercana_excel(
     #print(f"Guardado: {ruta_excel_out}")
 
 
-def crear_incendios_v2(anyo_inicio: int, anyo_fin: int):
+def crear_incendios_unico():
     """
-    Genera los ficheros de incendios enriquecidos con estación más cercana
-    para un rango de años (inclusive).
+    Procesa el archivo único de incendios 2015-2025
     """
 
-    # Genera la lista de años automáticamente
-    anyos = range(anyo_inicio, anyo_fin + 1)
+    print("Procesando archivo único de incendios 2015-2025...")
 
-    for anyo in anyos:
-        print(f"Procesando año {anyo}...")
+    añadir_estacion_mas_cercana_excel(
+        ruta_excel_in="data/incendios/Incendios-2015-2025.xlsx",
+        ruta_estaciones_json="data/estaciones_v2.json",
+        ruta_excel_out="data/incendios/Incendios-2015-2025_v2.xlsx",
+        col_x="CoordenadaX",
+        col_y="CoordenadaY",
+    )
 
-        añadir_estacion_mas_cercana_excel(
-            ruta_excel_in=f"data/incendios/{anyo}_incendios.xlsx",
-            ruta_estaciones_json="data/estaciones_v2.json",
-            ruta_excel_out=f"data/incendios/{anyo}_incendios_v2.xlsx",
-            col_x="CoordenadaX",
-            col_y="CoordenadaY",
-        )
-
-    print("Proceso terminado para todos los años.")
+    print("Proceso terminado.")
 
 
-crear_incendios_v2(2015, 2025)
+# Ejecutar
+crear_incendios_unico()
