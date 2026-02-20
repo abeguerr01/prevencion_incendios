@@ -96,9 +96,9 @@ def crear_incendios_unico():
     print("Procesando archivo único de incendios 2015-2025...")
 
     añadir_estacion_mas_cercana_excel(
-        ruta_excel_in="data/incendios/Incendios-2015-2025.xlsx",
+        ruta_excel_in="data/incendios/Incendios.xlsx",
         ruta_estaciones_json="data/estaciones_v2.json",
-        ruta_excel_out="data/incendios/Incendios-2015-2025_v2.xlsx",
+        ruta_excel_out="data/incendios/Incendios_v2.xlsx",
         col_x="CoordenadaX",
         col_y="CoordenadaY",
     )
