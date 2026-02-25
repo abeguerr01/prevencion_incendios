@@ -1,0 +1,23 @@
+[
+  "tmax",
+  "tmin",
+  "tmed",
+  "hrMin",
+  "hrMax",
+  "hrMedia",
+  "prec_efectiva",
+  "sol",
+  "mes",
+  "dia_del_ano",
+  "lluvia_7d",
+  "lluvia_14d",
+  "lluvia_30d",
+  "dias_sin_lluvia_7d",
+  "dias_sin_lluvia_14d",
+  "dias_sin_lluvia_30d",
+  "noches_tropicales_5d",
+  "indice_sequedad",
+  "indice_combustibilidad",
+  "evaporacion_estimada",
+  "racha_relativa_p90"
+]
