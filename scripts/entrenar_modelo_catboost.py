@@ -6,9 +6,8 @@ import pandas as pd
 from catboost import CatBoostClassifier
 from sklearn.metrics import roc_auc_score, average_precision_score
 
-# =========================
 # CONFIG / RUTAS
-# =========================
+
 DATA_PATH = "Output/Dataset/dataset_features.csv"
 OUT_DIR = "Output/modelo"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -21,19 +20,17 @@ MAX_DATE = "2022-12-31"
 TRAIN_FRAC = 0.70
 VALID_FRAC = 0.15
 
-# Si quieres hacer un test anti-leakage fuerte:
+
 REMOVE_ALL_INCEND_FEATURES = True  # True => elimina columnas que contengan "incend" en el nombre
 
-# =========================
 # 1) CARGAR DATASET
-# =========================
+
 df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
 df = df[df["fecha"] <= MAX_DATE].copy()
 df = df.sort_values("fecha").reset_index(drop=True)
 
-# =========================
 # 2) SPLIT TEMPORAL 70/15/15
-# =========================
+
 cut1 = int(len(df) * TRAIN_FRAC)
 cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
 
@@ -56,9 +53,8 @@ print("Test positives :", test["inicio_incendio"].mean())
 if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
     raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
 
-# =========================
 # 3) FEATURES / TARGET
-# =========================
+
 TARGET = "inicio_incendio"
 
 # Anti-leakage
@@ -96,9 +92,8 @@ print("Nº features:", X_train.shape[1])
 with open(FEATURES_PATH, "w", encoding="utf-8") as f:
     json.dump(list(X_train.columns), f, ensure_ascii=False, indent=2)
 
-# =========================
 # 4) CLASS WEIGHTS (desbalanceo)
-# =========================
+
 pos = int(y_train.sum())
 neg = int((y_train == 0).sum())
 scale_pos_weight = float(neg / max(pos, 1))
@@ -107,9 +102,8 @@ class_weights = [1.0, scale_pos_weight]
 print("scale_pos_weight =", scale_pos_weight)
 print("class_weights =", class_weights)
 
-# =========================
 # 5) ENTRENAR CATBOOST
-# =========================
+
 model = CatBoostClassifier(
     iterations=2000,
     learning_rate=0.03,
@@ -127,9 +121,8 @@ model.fit(
     use_best_model=True
 )
 
-# =========================
 # 6) EVALUAR
-# =========================
+
 pred_valid = model.predict_proba(X_valid)[:, 1]
 pred_test  = model.predict_proba(X_test)[:, 1]
 
@@ -141,16 +134,14 @@ print("\n=== TEST ===")
 print("ROC-AUC:", roc_auc_score(y_test, pred_test))
 print("PR-AUC :", average_precision_score(y_test, pred_test))
 
-# =========================
 # 7) GUARDAR MODELO
-# =========================
+
 model.save_model(MODEL_PATH)
 print(f"\n✅ Modelo guardado en: {MODEL_PATH}")
 print(f"✅ Features guardadas en: {FEATURES_PATH}")
 
-# =========================
 # 8) TOP FEATURES (importancia)
-# =========================
+
 importances = pd.Series(model.get_feature_importance(), index=X_train.columns).sort_values(ascending=False)
 print("\nTop 20 features:")
 print(importances.head(20).to_string())

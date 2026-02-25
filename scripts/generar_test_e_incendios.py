@@ -6,14 +6,14 @@ def procesar_csv(archivo_entrada, salida_limpio, salida_incendios):
     # Leer CSV
     df = pd.read_csv(archivo_entrada)
 
-    # --------- 1. Crear CSV limpio (sin columnas incendio) ----------
+    # 1. Crear CSV limpio (sin columnas incendio) 
     columnas_a_eliminar = ["incendio", "inicio_incendio"]
     df_limpio = df.drop(columns=columnas_a_eliminar, errors="ignore")
 
     df_limpio.to_csv(salida_limpio, index=False)
     print(f"CSV limpio guardado en: {salida_limpio}")
 
-    # --------- 2. Crear CSV solo incendios ----------
+    # 2. Crear CSV solo incendios
     df_incendios = df[df["incendio"] == 1][["fecha", "estacion"]]
 
     df_incendios.to_csv(salida_incendios, index=False)

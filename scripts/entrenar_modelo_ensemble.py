@@ -8,9 +8,8 @@ from lightgbm import LGBMClassifier
 from catboost import CatBoostClassifier
 from sklearn.metrics import roc_auc_score, average_precision_score
 
-# =========================
 # RUTAS
-# =========================
+
 DATA_PATH = "Output/Dataset/dataset_features.csv"
 OUT_DIR = "Output/modelo"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -23,16 +22,14 @@ MAX_DATE = "2022-12-31"
 TRAIN_FRAC = 0.70
 VALID_FRAC = 0.15
 
-# =========================
 # 1) CARGAR
-# =========================
+
 df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
 df = df[df["fecha"] <= MAX_DATE].copy()
 df = df.sort_values("fecha").reset_index(drop=True)
 
-# =========================
 # 2) SPLIT TEMPORAL
-# =========================
+
 cut1 = int(len(df) * TRAIN_FRAC)
 cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
 
@@ -52,9 +49,8 @@ print("Train positives:", train["inicio_incendio"].mean())
 print("Valid positives:", valid["inicio_incendio"].mean())
 print("Test positives :", test["inicio_incendio"].mean())
 
-# =========================
 # 3) FEATURES / TARGET
-# =========================
+
 TARGET = "inicio_incendio"
 DROP_COLS = ["fecha", "nombre", "provincia", TARGET, "incendio"]  # evitar leakage
 
@@ -86,9 +82,8 @@ neg = int((y_train == 0).sum())
 scale_pos_weight = float(neg / max(pos, 1))
 print("scale_pos_weight =", scale_pos_weight)
 
-# =========================
 # 4) LIGHTGBM
-# =========================
+
 lgbm = LGBMClassifier(
     boosting_type="gbdt",
     n_estimators=1500,
@@ -119,9 +114,8 @@ print("TEST  PR-AUC :", average_precision_score(y_test, pred_test_lgbm))
 joblib.dump(lgbm, LGBM_PATH)
 print("✅ Guardado:", LGBM_PATH)
 
-# =========================
 # 5) CATBOOST
-# =========================
+
 # CatBoost maneja bien el desbalanceo con class_weights
 class_weights = [1.0, scale_pos_weight]
 
@@ -151,9 +145,8 @@ print("TEST  PR-AUC :", average_precision_score(y_test, pred_test_cat))
 cat.save_model(CAT_PATH)
 print("✅ Guardado:", CAT_PATH)
 
-# =========================
 # 6) ENSEMBLE (PROMEDIO)
-# =========================
+
 pred_valid_ens = 0.5 * pred_valid_lgbm + 0.5 * pred_valid_cat
 pred_test_ens  = 0.5 * pred_test_lgbm  + 0.5 * pred_test_cat
 
@@ -164,9 +157,8 @@ print("TEST  ROC-AUC:", roc_auc_score(y_test, pred_test_ens))
 print("TEST  PR-AUC :", average_precision_score(y_test, pred_test_ens))
 
 
-# =========================
 # 7) BUSCAR MEJOR PESO ENSEMBLE (OPTIMIZANDO PR-AUC EN VALID)
-# =========================
+
 best_w = None
 best_pr = -1
 

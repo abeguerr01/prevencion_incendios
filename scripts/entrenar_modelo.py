@@ -6,9 +6,9 @@ import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.metrics import roc_auc_score, average_precision_score
 
-# =========================
+
 # RUTAS
-# =========================
+
 DATA_PATH = "Output/Dataset/dataset_features.csv"
 MODEL_PATH = "Output/modelo/modelo_incendios_lgbm.pkl"
 FEATURES_PATH = "Output/modelo/features_modelo.json"
@@ -19,16 +19,15 @@ VALID_FRAC = 0.15
 
 REMOVE_ALL_INCEND_FEATURES = False
 
-# =========================
 # 1) CARGAR
-# =========================
+
 df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
 df = df[df["fecha"] <= MAX_DATE].copy()
 df = df.sort_values("fecha").reset_index(drop=True)
 
-# =========================
+
 # 2) SPLIT TEMPORAL
-# =========================
+
 cut1 = int(len(df) * TRAIN_FRAC)
 cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
 

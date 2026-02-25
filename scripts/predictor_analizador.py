@@ -14,15 +14,14 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
 )
 
-# -------------------------
-# Config por defecto (igual que tu entrenamiento)
-# -------------------------
+
+# Config por defecto
+
 DEFAULT_MODEL_PATH = "Output/modelo/modelo_incendios_catboost.cbm"
 DEFAULT_FEATURES_PATH = "Output/modelo/features_modelo.json"
 
 TARGET_COL = "inicio_incendio"
 
-# Igual que tu DROP_COLS en entrenar_modelo_catboost.py
 DROP_COLS = [
     "fecha", "nombre", "provincia", TARGET_COL, "dir", "velmedia", "incendio",
     "racha", "sin_doy", "cos_doy", "anio", "lluvia_3d", "tmax_media_3d",
@@ -38,7 +37,7 @@ def _today_local() -> pd.Timestamp:
 
 
 def load_model_and_features(model_path: str, features_path: str):
-    # Por si alguna vez se cuela ("ruta",) como tupla:
+    # Por si se cuela ("ruta",):
     if isinstance(model_path, tuple) and len(model_path) == 1:
         model_path = model_path[0]
     if isinstance(features_path, tuple) and len(features_path) == 1:
@@ -62,10 +61,10 @@ def load_model_and_features(model_path: str, features_path: str):
 
 
 def prepare_X(df: pd.DataFrame, feature_list: list) -> pd.DataFrame:
-    # Drop columnas como en entrenamiento
+    # Drop columnas
     X = df.drop(columns=[c for c in DROP_COLS if c in df.columns], errors="ignore")
 
-    # Solo numéricas (igual que tu entrenamiento)
+    # Solo numéricas
     X = X.select_dtypes(include=[np.number]).copy()
 
     # Anti-leakage: quitar cualquier columna con 'incend' en el nombre
@@ -74,7 +73,7 @@ def prepare_X(df: pd.DataFrame, feature_list: list) -> pd.DataFrame:
         if cols_inc:
             X = X.drop(columns=cols_inc, errors="ignore")
 
-    # Alinear orden y set de columnas EXACTO a entrenamiento
+    # Alinear orden y set de columnas
     X = X.reindex(columns=feature_list, fill_value=0)
 
     return X
@@ -160,7 +159,7 @@ def alert_summary(df_pred: pd.DataFrame, top_k: int = 15):
     print(f"Filas={n_total} | Alertas (pred_incendio=1)={n_alerts}")
 
     if n_alerts == 0:
-        print("✅ No se predicen incendios con el umbral actual.")
+        print(" No se predicen incendios con el umbral actual.")
         return
 
     alerts = alerts.sort_values("prob_incendio", ascending=False).head(top_k)
@@ -170,7 +169,7 @@ def alert_summary(df_pred: pd.DataFrame, top_k: int = 15):
         if c in alerts.columns:
             cols_show.append(c)
 
-    print("\n⚠️ TOP alertas (más probables):")
+    print("\n TOP alertas (más probables):")
     print(alerts[cols_show].to_string(index=False))
 
 
@@ -219,7 +218,7 @@ def run_pipeline(
 
     df_pred = predict(df, model, feature_list, threshold=threshold)
 
-    # Evaluación si procede (pasado)
+    # Evaluación si procede
     did_eval = False
     if has_target:
         if "fecha" in df.columns and df["fecha"].notna().any():
@@ -244,11 +243,11 @@ def run_pipeline(
         os.makedirs(os.path.dirname(output_csv) or ".", exist_ok=True)
         df_out = build_output_csv(df_pred)
         df_out.to_csv(output_csv, index=False)
-        print(f"\n✅ Guardado CSV reducido en: {output_csv}")
+        print(f"\n Guardado CSV reducido en: {output_csv}")
 
 
 def predecir():
-    # Ajusta aquí tus rutas
+    # rutas
     input_csv = "Output/Dataset/dataset_filtrado_sin_info.csv"  # o dataset_filtrado_sin_info.csv
     model_path = "Output/modelo/modelo_incendios_catboost.cbm"
     features_path = "Output/modelo/features_modelo.json"

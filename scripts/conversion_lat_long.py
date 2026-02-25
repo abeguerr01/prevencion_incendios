@@ -1,9 +1,8 @@
 from pyproj import Transformer
 import json
 
-# -------------------------------------------------
 # AEMET -> decimal
-# -------------------------------------------------
+
 def aemet_a_decimal(coord: str) -> float:
     hemi = coord[-1].upper()
     nums = coord[:-1]
@@ -35,9 +34,7 @@ def aemet_a_decimal(coord: str) -> float:
     return dec
 
 
-# -------------------------------------------------
 # AEMET -> UTM
-# -------------------------------------------------
 
 #Esto sirve porque todas las estaciones de CLM están en el uso 30
 transformer = Transformer.from_crs(
@@ -53,9 +50,8 @@ def aemet_a_utm(lat_aemet: str, lon_aemet: str):
     return x, y
 
 
-# -------------------------------------------------
 # : procesar fichero de estaciones
-# -------------------------------------------------
+
 def crear_estaciones_v2(ruta_entrada: str):
     ruta_entrada = "data/estaciones.json"
     ruta_salida = "data/estaciones_v2.json"
@@ -78,6 +74,7 @@ def crear_estaciones_v2(ruta_entrada: str):
 
         except Exception as e:
             # Si algo falla, lo dejamos explícito
+            
             est_nueva["x_utm"] = None
             est_nueva["y_utm"] = None
             est_nueva["error_utm"] = str(e)

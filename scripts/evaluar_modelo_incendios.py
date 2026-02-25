@@ -60,9 +60,9 @@ def evaluar(dataset, modelo_path, features_path, salida, threshold):
 
     resultado.to_csv(salida, index=False)
 
-    # =======================
-    # MÉTRICAS (lo que pedías)
-    # =======================
+
+    # MÉTRICAS
+
     TP = ((pred == 1) & (y_real == 1)).sum()
     TN = ((pred == 0) & (y_real == 0)).sum()
     FP = ((pred == 1) & (y_real == 0)).sum()
