@@ -2,3 +2,5 @@ pytest-playwright
 pandas
 openpyxl
 requests
+sklearn
+lightgbm
