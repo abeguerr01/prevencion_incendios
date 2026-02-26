@@ -4,10 +4,16 @@ import numpy as np
 import pandas as pd
 
 from catboost import CatBoostClassifier
-from sklearn.metrics import roc_auc_score, average_precision_score
+from sklearn.metrics import (
+    roc_auc_score,
+    average_precision_score,
+    accuracy_score,
+    confusion_matrix,
+)
 
+# =========================
 # CONFIG / RUTAS
-
+# =========================
 DATA_PATH = "Output/Dataset/dataset_features.csv"
 OUT_DIR = "Output/modelo"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -20,17 +26,19 @@ MAX_DATE = "2022-12-31"
 TRAIN_FRAC = 0.70
 VALID_FRAC = 0.15
 
+# Si quieres hacer un test anti-leakage fuerte:
+REMOVE_ALL_INCEND_FEATURES = False  # True => elimina columnas que contengan "incend" en el nombre
 
-REMOVE_ALL_INCEND_FEATURES = True  # True => elimina columnas que contengan "incend" en el nombre
-
+# =========================
 # 1) CARGAR DATASET
-
+# =========================
 df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
 df = df[df["fecha"] <= MAX_DATE].copy()
 df = df.sort_values("fecha").reset_index(drop=True)
 
+# =========================
 # 2) SPLIT TEMPORAL 70/15/15
-
+# =========================
 cut1 = int(len(df) * TRAIN_FRAC)
 cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
 
@@ -53,15 +61,16 @@ print("Test positives :", test["inicio_incendio"].mean())
 if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
     raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
 
-# 3) FEATURES / TARGET
-
+# =========================
+# 3) FEATURES / TARGET.
+# =========================
 TARGET = "inicio_incendio"
 
 # Anti-leakage
+DROP_COLS = ["fecha", "nombre", "provincia", TARGET,  "incendio", "racha","sin_doy", "cos_doy", "anio","tmax_media_7d", "incendios_7d_estacion", "anomalia_tmax_mes", "viento_fuerte", "x_utm", "y_utm"]
 
-DROP_COLS = ["fecha", "nombre", "provincia", TARGET,"dir","velmedia" ,"incendio", "racha","sin_doy","cos_doy","anio","lluvia_3d","tmax_media_3d","tmax_media_5d","tmax_media_7d","incendios_7d_estacion","anomalia_tmax_mes","racha_p90_estacion","viento_fuerte","x_utm","y_utm"] 
-# fecha,estacion,nombre,provincia,incendio,inicio_incendio,tmax,tmin,tmed,hrMin,hrMax,hrMedia,prec_efectiva,dir,sol, mes, dia_del_ano, lluvia_7d,lluvia_14d, lluvia_30d, dias_sin_lluvia_7d, dias_sin_lluvia_14d, dias_sin_lluvia_30d, "noches_tropicales_5d", incendios_30d_estacion, indice_sequedad, indice_combustibilidad, evaporacion_estimada, racha_relativa_p90, incendios_7d_radio
-# velmedia,racha,,sin_doy,cos_doy,anio,lluvia_3d,tmax_media_3d,tmax_media_5d,tmax_media_7d,incendios_7d_estacion,anomalia_tmax_mes,,racha_p90_estacion,,viento_fuerte,x_utm,y_utm,
+#DROP_COLS = ["fecha", "nombre", "provincia", TARGET,  "incendio", "racha","sin_doy", "cos_doy", "anio", "lluvia_3d", "tmax_media_3d", "tmax_media_5d","tmax_media_7d", "incendios_7d_estacion", "anomalia_tmax_mes", "racha_p90_estacion","viento_fuerte", "x_utm", "y_utm"]
+
 
 def make_Xy(d: pd.DataFrame):
     X = d.drop(columns=[c for c in DROP_COLS if c in d.columns], errors="ignore")
@@ -92,8 +101,9 @@ print("Nº features:", X_train.shape[1])
 with open(FEATURES_PATH, "w", encoding="utf-8") as f:
     json.dump(list(X_train.columns), f, ensure_ascii=False, indent=2)
 
+# =========================
 # 4) CLASS WEIGHTS (desbalanceo)
-
+# =========================
 pos = int(y_train.sum())
 neg = int((y_train == 0).sum())
 scale_pos_weight = float(neg / max(pos, 1))
@@ -102,8 +112,9 @@ class_weights = [1.0, scale_pos_weight]
 print("scale_pos_weight =", scale_pos_weight)
 print("class_weights =", class_weights)
 
+# =========================
 # 5) ENTRENAR CATBOOST
-
+# =========================
 model = CatBoostClassifier(
     iterations=2000,
     learning_rate=0.03,
@@ -121,27 +132,55 @@ model.fit(
     use_best_model=True
 )
 
-# 6) EVALUAR
-
+# =========================
+# 6) EVALUAR (AÑADIDO: accuracy, recall(TPR) y especificidad(TNR))
+# =========================
 pred_valid = model.predict_proba(X_valid)[:, 1]
 pred_test  = model.predict_proba(X_test)[:, 1]
 
-print("\n=== VALID ===")
-print("ROC-AUC:", roc_auc_score(y_valid, pred_valid))
-print("PR-AUC :", average_precision_score(y_valid, pred_valid))
+THRESH = 0.45  # cambia esto si quieres más/menos sensibilidad
+yhat_valid = (pred_valid >= THRESH).astype(int)
+yhat_test  = (pred_test  >= THRESH).astype(int)
 
-print("\n=== TEST ===")
-print("ROC-AUC:", roc_auc_score(y_test, pred_test))
-print("PR-AUC :", average_precision_score(y_test, pred_test))
+def print_metrics(name, y_true, y_prob, y_pred):
+    print(f"\n=== {name} ===")
+    print("ROC-AUC:", roc_auc_score(y_true, y_prob))
+    print("PR-AUC :", average_precision_score(y_true, y_prob))
 
+    acc = accuracy_score(y_true, y_pred)
+    print(f"Accuracy (porcentaje total de acierto): {acc:.4f} ({acc*100:.2f}%)")
+
+    # confusion_matrix devuelve [[TN, FP],
+    #                           [FN, TP]]
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+
+    # % acierto cuando HAY incendio = Recall/TPR = TP/(TP+FN)
+    recall_pos = tp / (tp + fn) if (tp + fn) > 0 else float("nan")
+
+    # % acierto cuando NO hay incendio = Especificidad/TNR = TN/(TN+FP)
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else float("nan")
+
+    # Extra útil: precisión cuando predice incendio = TP/(TP+FP)
+    precision_pos = tp / (tp + fp) if (tp + fp) > 0 else float("nan")
+
+    print(f"% acierta cuando HAY incendio (Recall/TPR): {recall_pos:.4f} ({recall_pos*100:.2f}%)")
+    print(f"% acierta cuando NO hay incendio (Especificidad/TNR): {specificity:.4f} ({specificity*100:.2f}%)")
+    print(f"Precisión cuando predice incendio (Precision): {precision_pos:.4f} ({precision_pos*100:.2f}%)")
+    print(f"Confusion matrix (TN FP / FN TP): {tn} {fp} / {fn} {tp}")
+
+print_metrics("VALID", y_valid, pred_valid, yhat_valid)
+print_metrics("TEST",  y_test,  pred_test,  yhat_test)
+
+# =========================
 # 7) GUARDAR MODELO
-
+# =========================
 model.save_model(MODEL_PATH)
 print(f"\n✅ Modelo guardado en: {MODEL_PATH}")
 print(f"✅ Features guardadas en: {FEATURES_PATH}")
 
+# =========================
 # 8) TOP FEATURES (importancia)
-
+# =========================
 importances = pd.Series(model.get_feature_importance(), index=X_train.columns).sort_values(ascending=False)
 print("\nTop 20 features:")
 print(importances.head(20).to_string())
