@@ -27,44 +27,11 @@ VALID_FRAC = 0.15
 
 REMOVE_ALL_INCEND_FEATURES = False
 
-# 1) CARGAR DATASET
-
-df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
-df = df[df["fecha"] <= MAX_DATE].copy()
-df = df.sort_values("fecha").reset_index(drop=True)
-
-# 2) SPLIT TEMPORAL 70/15/15
-
-cut1 = int(len(df) * TRAIN_FRAC)
-cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
-
-train = df.iloc[:cut1].copy()
-valid = df.iloc[cut1:cut2].copy()
-test  = df.iloc[cut2:].copy()
-
-# Evitar solape exacto de fechas valid/test
-min_test_date = test["fecha"].min()
-valid = valid[valid["fecha"] < min_test_date]
-
-print("Rango TRAIN:", train["fecha"].min(), "->", train["fecha"].max())
-print("Rango VALID:", valid["fecha"].min(), "->", valid["fecha"].max())
-print("Rango TEST :", test["fecha"].min(),  "->", test["fecha"].max())
-
-print("Train positives:", train["inicio_incendio"].mean())
-print("Valid positives:", valid["inicio_incendio"].mean())
-print("Test positives :", test["inicio_incendio"].mean())
-
-if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
-    raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
-
-# 3) FEATURES / TARGET.
-
+# FEATURES / TARGET
 TARGET = "inicio_incendio"
 
 # Anti-leakage
-DROP_COLS = ["fecha", "nombre", "provincia", TARGET,  "incendio", "racha","sin_doy", "cos_doy", "anio","tmax_media_7d", "incendios_7d_estacion", "anomalia_tmax_mes", "viento_fuerte", "x_utm", "y_utm"]
-
-
+DROP_COLS = ["fecha", "nombre", "provincia", TARGET, "incendio", "racha", "sin_doy", "cos_doy", "anio", "tmax_media_7d", "incendios_7d_estacion", "anomalia_tmax_mes", "viento_fuerte", "x_utm", "y_utm"]
 
 def make_Xy(d: pd.DataFrame):
     X = d.drop(columns=[c for c in DROP_COLS if c in d.columns], errors="ignore")
@@ -80,61 +47,6 @@ def make_Xy(d: pd.DataFrame):
             X = X.drop(columns=cols_inc)
 
     return X, y
-
-X_train, y_train = make_Xy(train)
-X_valid, y_valid = make_Xy(valid)
-X_test,  y_test  = make_Xy(test)
-
-# Alinear columnas por seguridad
-X_valid = X_valid.reindex(columns=X_train.columns, fill_value=0)
-X_test  = X_test.reindex(columns=X_train.columns, fill_value=0)
-
-print("Nº features:", X_train.shape[1])
-
-# Guardar lista de features (orden exacto)
-with open(FEATURES_PATH, "w", encoding="utf-8") as f:
-    json.dump(list(X_train.columns), f, ensure_ascii=False, indent=2)
-
-
-# 4) CLASS WEIGHTS
-
-pos = int(y_train.sum())
-neg = int((y_train == 0).sum())
-scale_pos_weight = float(neg / max(pos, 1))
-class_weights = [1.0, scale_pos_weight]
-
-print("scale_pos_weight =", scale_pos_weight)
-print("class_weights =", class_weights)
-
-
-# 5) ENTRENAR CATBOOST
-
-model = CatBoostClassifier(
-    iterations=2000,
-    learning_rate=0.03,
-    depth=6,
-    loss_function="Logloss",
-    eval_metric="AUC",
-    class_weights=class_weights,
-    random_seed=42,
-    verbose=200
-)
-
-model.fit(
-    X_train, y_train,
-    eval_set=(X_valid, y_valid),
-    use_best_model=True
-)
-
-
-# 6) EVALUAR
-
-pred_valid = model.predict_proba(X_valid)[:, 1]
-pred_test  = model.predict_proba(X_test)[:, 1]
-
-THRESH = 0.45  
-yhat_valid = (pred_valid >= THRESH).astype(int)
-yhat_test  = (pred_test  >= THRESH).astype(int)
 
 def print_metrics(name, y_true, y_prob, y_pred):
     print(f"\n=== {name} ===")
@@ -160,19 +72,112 @@ def print_metrics(name, y_true, y_prob, y_pred):
     print(f"% acierta cuando HAY incendio (Recall/TPR): {recall_pos:.4f} ({recall_pos*100:.2f}%)")
     print(f"% acierta cuando NO hay incendio (Especificidad/TNR): {specificity:.4f} ({specificity*100:.2f}%)")
 
-print_metrics("VALID", y_valid, pred_valid, yhat_valid)
-print_metrics("TEST",  y_test,  pred_test,  yhat_test)
+def run():
+    # 1) CARGAR DATASET
+
+    df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
+    df = df[df["fecha"] <= MAX_DATE].copy()
+    df = df.sort_values("fecha").reset_index(drop=True)
+
+    # 2) SPLIT TEMPORAL 70/15/15
+
+    cut1 = int(len(df) * TRAIN_FRAC)
+    cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
+
+    train = df.iloc[:cut1].copy()
+    valid = df.iloc[cut1:cut2].copy()
+    test  = df.iloc[cut2:].copy()
+
+    # Evitar solape exacto de fechas valid/test
+    min_test_date = test["fecha"].min()
+    valid = valid[valid["fecha"] < min_test_date]
+
+    print("Rango TRAIN:", train["fecha"].min(), "->", train["fecha"].max())
+    print("Rango VALID:", valid["fecha"].min(), "->", valid["fecha"].max())
+    print("Rango TEST :", test["fecha"].min(),  "->", test["fecha"].max())
+
+    print("Train positives:", train["inicio_incendio"].mean())
+    print("Valid positives:", valid["inicio_incendio"].mean())
+    print("Test positives :", test["inicio_incendio"].mean())
+
+    if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
+        raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
+
+    # FEATURES / TARGET.
+
+    X_train, y_train = make_Xy(train)
+    X_valid, y_valid = make_Xy(valid)
+    X_test,  y_test  = make_Xy(test)
+
+    # Alinear columnas por seguridad
+    X_valid = X_valid.reindex(columns=X_train.columns, fill_value=0)
+    X_test  = X_test.reindex(columns=X_train.columns, fill_value=0)
+
+    print("Nº features:", X_train.shape[1])
+
+    # Guardar lista de features (orden exacto)
+    with open(FEATURES_PATH, "w", encoding="utf-8") as f:
+        json.dump(list(X_train.columns), f, ensure_ascii=False, indent=2)
 
 
-# 7) GUARDAR MODELO
+    # 4) CLASS WEIGHTS
 
-model.save_model(MODEL_PATH)
-print(f"\n Modelo guardado en: {MODEL_PATH}")
-print(f"Features guardadas en: {FEATURES_PATH}")
+    pos = int(y_train.sum())
+    neg = int((y_train == 0).sum())
+    scale_pos_weight = float(neg / max(pos, 1))
+    class_weights = [1.0, scale_pos_weight]
+
+    print("scale_pos_weight =", scale_pos_weight)
+    print("class_weights =", class_weights)
 
 
-# 8) TOP FEATURES
+    # 5) ENTRENAR CATBOOST
 
-importances = pd.Series(model.get_feature_importance(), index=X_train.columns).sort_values(ascending=False)
-print("\nTop 20 features:")
-print(importances.head(20).to_string())
+    model = CatBoostClassifier(
+        iterations=2000,
+        learning_rate=0.03,
+        depth=6,
+        loss_function="Logloss",
+        eval_metric="AUC",
+        class_weights=class_weights,
+        random_seed=42,
+        verbose=200
+    )
+
+    model.fit(
+        X_train, y_train,
+        eval_set=(X_valid, y_valid),
+        use_best_model=True
+    )
+
+
+    # 6) EVALUAR
+
+    pred_valid = model.predict_proba(X_valid)[:, 1]
+    pred_test  = model.predict_proba(X_test)[:, 1]
+
+    THRESH = 0.45  
+    yhat_valid = (pred_valid >= THRESH).astype(int)
+    yhat_test  = (pred_test  >= THRESH).astype(int)
+
+
+
+    print_metrics("VALID", y_valid, pred_valid, yhat_valid)
+    print_metrics("TEST",  y_test,  pred_test,  yhat_test)
+
+
+    # 7) GUARDAR MODELO
+
+    model.save_model(MODEL_PATH)
+    print(f"\n Modelo guardado en: {MODEL_PATH}")
+    print(f"Features guardadas en: {FEATURES_PATH}")
+
+
+    # 8) TOP FEATURES
+
+    importances = pd.Series(model.get_feature_importance(), index=X_train.columns).sort_values(ascending=False)
+    print("\nTop 20 features:")
+    print(importances.head(20).to_string())
+
+if __name__ == "__main__":
+    run()

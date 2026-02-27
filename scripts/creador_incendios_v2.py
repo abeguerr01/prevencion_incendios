@@ -86,17 +86,50 @@ def añadir_estacion_mas_cercana_excel(
     # Guardar
     df.to_excel(ruta_excel_out, index=False)
 
-def crear_incendios_unico():
+import glob, os
+
+def crear_incendios_unico(
+    ruta_excel_in: str | None = None,
+    ruta_excel_out: str | None = None,
+):
     """
-    Procesa el archivo único de incendios 2015-2025
+    Procesa el archivo único de incendios 2015-2025.
+
+    Si no se proporciona ``ruta_excel_in`` se busca cualquier fichero
+    ``*.xlsx`` dentro de ``data/incendios``. Esto permite que el archivo
+    se llame diferente siempre que sea el único xlsx presente.
+
+    ``ruta_excel_out`` puede proporcionarse para evitar sobrescribir el
+    fichero de entrada. Si se omite se genera añadiendo ``_con_estacion``
+    al nombre de la entrada.
     """
 
     print("Procesando archivo único de incendios 2015-2025...")
 
+    # elegir un archivo automáticamente si no se indica uno explícitamente
+    if ruta_excel_in is None:
+        # sólo consideramos archivos que empiezan por 'incendios' (los años pueden variar)
+        pattern = os.path.join("data", "incendios", "incendios*.xlsx")
+        files = glob.glob(pattern)
+        if not files:
+            raise FileNotFoundError(
+                "No se encontró ningún archivo 'incendios*.xlsx' en 'data/incendios'. "
+                "Coloca el fichero allí o pasa la ruta al invocar la función."
+            )
+        if len(files) > 1:
+            print("Advertencia: hay varios archivos coincidentes, usando el primero:", files[0])
+        ruta_excel_in = files[0]
+
+    # construir ruta de salida si no se especificó
+    if ruta_excel_out is None:
+        base, ext = os.path.splitext(ruta_excel_in)
+        ruta_excel_out = base + "_con_estacion" + ext
+        print(f"Ruta de salida generada: {ruta_excel_out}")
+
     añadir_estacion_mas_cercana_excel(
-        ruta_excel_in="data/incendios/Incendios.xlsx",
+        ruta_excel_in=ruta_excel_in,
         ruta_estaciones_json="data/estaciones_v2.json",
-        ruta_excel_out="data/incendios/Incendios_v2.xlsx",
+        ruta_excel_out=ruta_excel_out,
         col_x="CoordenadaX",
         col_y="CoordenadaY",
     )
