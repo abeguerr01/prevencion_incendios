@@ -50,13 +50,9 @@ print("Test positives :", test["inicio_incendio"].mean())
 if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
     raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
 
-# =========================
 # 3) FEATURES / TARGET
-# =========================
+
 TARGET = "inicio_incendio"
-#DROP_COLS = ["fecha", "nombre", "provincia", TARGET, "incendio"]  # 🚨 quitar incendio
-#DROP_COLS = ["fecha", "nombre", "provincia", TARGET, "incendio", "dir", "racha","noches_tropicales_5d","anomalia_tmax_mes","indice_combustibilidad","racha_p90_estacion","racha_relativa_p90","viento_fuerte","x_utm","y_utm","incendios_7d_radio"]
-#DROP_COLS = ["fecha", "nombre", "provincia", TARGET, "incendio"]
 
 def make_Xy(d):
     X = d.drop(columns=[c for c in DROP_COLS if c in d.columns], errors="ignore")
@@ -67,7 +63,7 @@ def make_Xy(d):
     if REMOVE_ALL_INCEND_FEATURES:
         cols_inc = [c for c in X.columns if "incend" in c.lower()]
         if cols_inc:
-            print("⚠️ Quitando columnas con 'incend':", cols_inc)
+            print("Quitando columnas con 'incend':", cols_inc)
             X = X.drop(columns=cols_inc)
 
     return X, y
@@ -84,9 +80,9 @@ print("Nº features:", X_train.shape[1])
 with open(FEATURES_PATH, "w", encoding="utf-8") as f:
     json.dump(list(X_train.columns), f, ensure_ascii=False, indent=2)
 
-# =========================
-# 4) MODELO (SIN EARLY STOPPING)
-# =========================
+
+# 4) MODELO 
+
 pos = int(y_train.sum())
 neg = int((y_train == 0).sum())
 scale_pos_weight = float(neg / max(pos, 1))
@@ -94,7 +90,7 @@ print("scale_pos_weight =", scale_pos_weight)
 
 model = LGBMClassifier(
     boosting_type="gbdt",
-    n_estimators=1200,        # fijo (sin early stopping)
+    n_estimators=1200,        
     learning_rate=0.02,
 
     num_leaves=64,
@@ -112,9 +108,9 @@ model = LGBMClassifier(
 
 model.fit(X_train, y_train)
 
-# =========================
+
 # 5) EVALUACIÓN
-# =========================
+
 pred_valid = model.predict_proba(X_valid)[:, 1]
 pred_test  = model.predict_proba(X_test)[:, 1]
 
@@ -126,12 +122,12 @@ print("\n=== TEST ===")
 print("ROC-AUC:", roc_auc_score(y_test, pred_test))
 print("PR-AUC :", average_precision_score(y_test, pred_test))
 
-# =========================
+
 # 6) GUARDAR
-# =========================
+
 joblib.dump(model, MODEL_PATH)
-print(f"\n✅ Modelo guardado en: {MODEL_PATH}")
-print(f"✅ Features guardadas en: {FEATURES_PATH}")
+print(f"\n Modelo guardado en: {MODEL_PATH}")
+print(f" Features guardadas en: {FEATURES_PATH}")
 
 importances = pd.Series(model.feature_importances_, index=X_train.columns).sort_values(ascending=False)
 print("\nTop 20 features:")

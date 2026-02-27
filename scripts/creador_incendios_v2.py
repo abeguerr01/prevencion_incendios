@@ -85,8 +85,6 @@ def añadir_estacion_mas_cercana_excel(
 
     # Guardar
     df.to_excel(ruta_excel_out, index=False)
-    #print(f"Guardado: {ruta_excel_out}")
-
 
 def crear_incendios_unico():
     """

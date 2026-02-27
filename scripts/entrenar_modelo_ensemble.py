@@ -112,7 +112,7 @@ print("TEST  PR-AUC :", average_precision_score(y_test, pred_test_lgbm))
 
 # guardar lgbm
 joblib.dump(lgbm, LGBM_PATH)
-print("✅ Guardado:", LGBM_PATH)
+print("Guardado:", LGBM_PATH)
 
 # 5) CATBOOST
 
@@ -143,7 +143,7 @@ print("TEST  PR-AUC :", average_precision_score(y_test, pred_test_cat))
 
 # guardar cat
 cat.save_model(CAT_PATH)
-print("✅ Guardado:", CAT_PATH)
+print(" Guardado:", CAT_PATH)
 
 # 6) ENSEMBLE (PROMEDIO)
 

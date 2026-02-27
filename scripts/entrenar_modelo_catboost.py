@@ -11,9 +11,8 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
-# =========================
 # CONFIG / RUTAS
-# =========================
+
 DATA_PATH = "Output/Dataset/dataset_features.csv"
 OUT_DIR = "Output/modelo"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -26,19 +25,16 @@ MAX_DATE = "2022-12-31"
 TRAIN_FRAC = 0.70
 VALID_FRAC = 0.15
 
-# Si quieres hacer un test anti-leakage fuerte:
-REMOVE_ALL_INCEND_FEATURES = False  # True => elimina columnas que contengan "incend" en el nombre
+REMOVE_ALL_INCEND_FEATURES = False
 
-# =========================
 # 1) CARGAR DATASET
-# =========================
+
 df = pd.read_csv(DATA_PATH, parse_dates=["fecha"])
 df = df[df["fecha"] <= MAX_DATE].copy()
 df = df.sort_values("fecha").reset_index(drop=True)
 
-# =========================
 # 2) SPLIT TEMPORAL 70/15/15
-# =========================
+
 cut1 = int(len(df) * TRAIN_FRAC)
 cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
 
@@ -61,15 +57,13 @@ print("Test positives :", test["inicio_incendio"].mean())
 if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
     raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
 
-# =========================
 # 3) FEATURES / TARGET.
-# =========================
+
 TARGET = "inicio_incendio"
 
 # Anti-leakage
 DROP_COLS = ["fecha", "nombre", "provincia", TARGET,  "incendio", "racha","sin_doy", "cos_doy", "anio","tmax_media_7d", "incendios_7d_estacion", "anomalia_tmax_mes", "viento_fuerte", "x_utm", "y_utm"]
 
-#DROP_COLS = ["fecha", "nombre", "provincia", TARGET,  "incendio", "racha","sin_doy", "cos_doy", "anio", "lluvia_3d", "tmax_media_3d", "tmax_media_5d","tmax_media_7d", "incendios_7d_estacion", "anomalia_tmax_mes", "racha_p90_estacion","viento_fuerte", "x_utm", "y_utm"]
 
 
 def make_Xy(d: pd.DataFrame):
@@ -82,7 +76,7 @@ def make_Xy(d: pd.DataFrame):
     if REMOVE_ALL_INCEND_FEATURES:
         cols_inc = [c for c in X.columns if "incend" in c.lower()]
         if cols_inc:
-            print("⚠️ Quitando columnas con 'incend':", cols_inc)
+            print("Quitando columnas con 'incend':", cols_inc)
             X = X.drop(columns=cols_inc)
 
     return X, y
@@ -101,9 +95,9 @@ print("Nº features:", X_train.shape[1])
 with open(FEATURES_PATH, "w", encoding="utf-8") as f:
     json.dump(list(X_train.columns), f, ensure_ascii=False, indent=2)
 
-# =========================
-# 4) CLASS WEIGHTS (desbalanceo)
-# =========================
+
+# 4) CLASS WEIGHTS
+
 pos = int(y_train.sum())
 neg = int((y_train == 0).sum())
 scale_pos_weight = float(neg / max(pos, 1))
@@ -112,9 +106,9 @@ class_weights = [1.0, scale_pos_weight]
 print("scale_pos_weight =", scale_pos_weight)
 print("class_weights =", class_weights)
 
-# =========================
+
 # 5) ENTRENAR CATBOOST
-# =========================
+
 model = CatBoostClassifier(
     iterations=2000,
     learning_rate=0.03,
@@ -132,13 +126,13 @@ model.fit(
     use_best_model=True
 )
 
-# =========================
-# 6) EVALUAR (AÑADIDO: accuracy, recall(TPR) y especificidad(TNR))
-# =========================
+
+# 6) EVALUAR
+
 pred_valid = model.predict_proba(X_valid)[:, 1]
 pred_test  = model.predict_proba(X_test)[:, 1]
 
-THRESH = 0.45  # cambia esto si quieres más/menos sensibilidad
+THRESH = 0.45  
 yhat_valid = (pred_valid >= THRESH).astype(int)
 yhat_test  = (pred_test  >= THRESH).astype(int)
 
@@ -171,16 +165,16 @@ def print_metrics(name, y_true, y_prob, y_pred):
 print_metrics("VALID", y_valid, pred_valid, yhat_valid)
 print_metrics("TEST",  y_test,  pred_test,  yhat_test)
 
-# =========================
-# 7) GUARDAR MODELO
-# =========================
-model.save_model(MODEL_PATH)
-print(f"\n✅ Modelo guardado en: {MODEL_PATH}")
-print(f"✅ Features guardadas en: {FEATURES_PATH}")
 
-# =========================
-# 8) TOP FEATURES (importancia)
-# =========================
+# 7) GUARDAR MODELO
+
+model.save_model(MODEL_PATH)
+print(f"\n Modelo guardado en: {MODEL_PATH}")
+print(f"Features guardadas en: {FEATURES_PATH}")
+
+
+# 8) TOP FEATURES
+
 importances = pd.Series(model.get_feature_importance(), index=X_train.columns).sort_values(ascending=False)
 print("\nTop 20 features:")
 print(importances.head(20).to_string())
