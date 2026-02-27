@@ -2,9 +2,9 @@ import json
 import numpy as np
 import pandas as pd
 
-# ----------------------------
+
 # CONFIG
-# ----------------------------
+
 INPUT_JSON_PATH = "Output/Dataset/dataset_final.json"
 STATIONS_JSON_PATH = "data/estaciones_v2.json"
 OUTPUT_CSV_PATH = "Output/Dataset/dataset_features.csv"
@@ -17,18 +17,17 @@ WINDOWS_DRY_DAYS = [7, 14, 30]
 WINDOWS_TMAX_MEAN_DAYS = [3, 5, 7]
 TROPICAL_NIGHTS_DAYS = 5
 
-# ----------------------------
 # UTILIDADES
-# ----------------------------
+
 def coerce_numeric_series(s: pd.Series) -> pd.Series:
     if not (pd.api.types.is_object_dtype(s) or pd.api.types.is_string_dtype(s)):
         return s
     ss = s.astype("string").str.strip().str.replace(",", ".", regex=False)
     return pd.to_numeric(ss, errors="coerce")
 
-# ----------------------------
+
 # 1) CARGA DATASET PRINCIPAL
-# ----------------------------
+
 with open(INPUT_JSON_PATH, "r", encoding="utf-8") as f:
     data = json.load(f)
 
@@ -61,9 +60,9 @@ df["dir"] = df["dir"].fillna(-1).round().astype("Int64")
 
 static_cols = [c for c in ["nombre", "provincia", "altitud"] if c in df.columns]
 
-# ----------------------------
-# 2) REINDEX DIARIO POR ESTACIÓN (SIN groupby.apply)
-# ----------------------------
+
+# 2) REINDEX DIARIO POR ESTACIÓN
+
 parts = []
 for est, g in df.groupby("estacion", sort=False):
     g = g.sort_values("fecha").copy()
@@ -92,9 +91,9 @@ for est, g in df.groupby("estacion", sort=False):
 df = pd.concat(parts, ignore_index=True)
 df = df.sort_values(["estacion", "fecha"]).reset_index(drop=True)
 
-# ----------------------------
-# 3) IMPUTACIÓN (después de reindex)
-# ----------------------------
+
+# 3) IMPUTACIÓN
+
 df["prec_efectiva"] = df["prec_efectiva"].fillna(0.0)
 df["velmedia"] = df["velmedia"].fillna(0.0)
 df["racha"] = df["racha"].fillna(0.0)
@@ -106,17 +105,17 @@ for c in ["hrMin", "hrMax", "hrMedia", "tmax", "tmin", "tmed"]:
     med = df.groupby(["estacion", "mes"])[c].transform("median")
     df[c] = df[c].fillna(med).fillna(df[c].median())
 
-# ----------------------------
+
 # 4) ESTACIONALIDAD
-# ----------------------------
+
 df["dia_del_ano"] = df["fecha"].dt.dayofyear
 df["sin_doy"] = np.sin(2 * np.pi * df["dia_del_ano"] / 365.0)
 df["cos_doy"] = np.cos(2 * np.pi * df["dia_del_ano"] / 365.0)
 df["anio"] = df["fecha"].dt.year
 
-# ----------------------------
-# 5) ROLLING POR DÍAS REALES (SIN apply)
-# ----------------------------
+
+# 5) ROLLING POR DÍAS REALES
+
 parts = []
 for est, g in df.groupby("estacion", sort=False):
     g = g.sort_values("fecha").copy().set_index("fecha")
@@ -154,9 +153,9 @@ df = df.sort_values(["estacion", "fecha"]).reset_index(drop=True)
 cols_roll = [c for c in df.columns if c.startswith(("lluvia_", "dias_sin_lluvia_", "tmax_media_", "incendios_"))] + ["noches_tropicales_5d"]
 df[cols_roll] = df[cols_roll].fillna(0.0)
 
-# ----------------------------
-# 6) ÍNDICES y NO-LEAKAGE (train-only)
-# ----------------------------
+
+# 6) ÍNDICES y NO-LEAKAGE
+
 df["indice_sequedad"] = df["tmax"] * (100.0 - df["hrMin"])
 
 train_end = pd.to_datetime(TRAIN_END_DATE)
@@ -204,9 +203,9 @@ df["indice_combustibilidad"] = df["indice_combustibilidad"].replace([np.inf, -np
 
 df["evaporacion_estimada"] = (df["tmax"] - df["tmin"]) * (100.0 - df["hrMedia"]) / 100.0
 
-# ----------------------------
+
 # 7) VIENTO PELIGROSO
-# ----------------------------
+
 def p90(series: pd.Series) -> float:
     s = series.dropna().to_numpy()
     return float(np.percentile(s, 90)) if s.size else np.nan
@@ -217,9 +216,9 @@ df["racha_relativa_p90"] = np.where(df["racha_p90_estacion"] > 0,
 df["racha_relativa_p90"] = np.clip(df["racha_relativa_p90"], 0, 3)
 df["viento_fuerte"] = (df["racha"] > df["racha_p90_estacion"]).astype(int)
 
-# ----------------------------
+
 # 8) COORDENADAS + incendios_7d_radio (UTM)
-# ----------------------------
+
 with open(STATIONS_JSON_PATH, "r", encoding="utf-8") as f:
     est_data = json.load(f)
 
@@ -258,9 +257,9 @@ else:
     df = df.merge(radio_long, on=["fecha", "estacion"], how="left")
     df["incendios_7d_radio"] = df["incendios_7d_radio"].fillna(0.0)
 
-# ----------------------------
+
 # 9) EXPORT
-# ----------------------------
+
 df = df.drop(columns=["tmax_media_train_mes", "sequedad_min_train", "sequedad_max_train"], errors="ignore")
 df.to_csv(OUTPUT_CSV_PATH, index=False, encoding="utf-8")
 
