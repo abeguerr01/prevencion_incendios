@@ -261,5 +261,5 @@ def predecir():
     )
 
 
-
-predecir()
+if __name__ == "__main__":
+    predecir()
