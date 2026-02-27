@@ -127,7 +127,7 @@ def evaluate(df_labeled: pd.DataFrame, model, feature_list: list, threshold: flo
 
 def pretty_print_eval(metrics: dict):
     print("\n====================")
-    print("EVALUACIÓN (PASADO)")
+    print("EVALUACIÓN")
     print("====================")
     print(f"N={metrics['n']} | Positivos={metrics['positivos']} | Negativos={metrics['negativos']}")
     print(f"Umbral={metrics['threshold']:.3f}")
@@ -238,7 +238,7 @@ def run_pipeline(
         os.makedirs(os.path.dirname(output_csv) or ".", exist_ok=True)
         df_out = build_output_csv(df_pred)
         df_out.to_csv(output_csv, index=False)
-        print(f"\n✅ Guardado CSV reducido en: {output_csv}")
+        print(f"\n Guardado CSV reducido en: {output_csv}")
 
 
 def predecir():
