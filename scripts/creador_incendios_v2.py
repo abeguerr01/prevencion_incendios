@@ -105,4 +105,5 @@ def crear_incendios_unico():
 
 
 # Ejecutar
-crear_incendios_unico()
+if __name__ == "__main__":
+    crear_incendios_unico()

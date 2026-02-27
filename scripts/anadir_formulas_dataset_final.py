@@ -196,10 +196,6 @@ df["evaporacion_estimada"] = (df["tmax"] - df["tmin"]) * (100.0 - df["hrMedia"])
 
 # 7) VIENTO PELIGROSO
 
-def p90(series: pd.Series) -> float:
-    s = series.dropna().to_numpy()
-    return float(np.percentile(s, 90)) if s.size else np.nan
-
 df["racha_p90_estacion"] = df.groupby("estacion")["racha"].transform(p90)
 df["racha_relativa_p90"] = np.where(df["racha_p90_estacion"] > 0,
                                     df["racha"] / df["racha_p90_estacion"], 0.0)

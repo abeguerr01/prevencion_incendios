@@ -84,5 +84,5 @@ def crear_estaciones_v2(ruta_entrada: str):
     with open(ruta_salida, "w", encoding="utf-8") as f:
         json.dump(estaciones_v2, f, ensure_ascii=False, indent=2)
 
-
-crear_estaciones_v2("data/estaciones.json")
+if __name__ == "__main__":
+    crear_estaciones_v2("data/estaciones.json")
