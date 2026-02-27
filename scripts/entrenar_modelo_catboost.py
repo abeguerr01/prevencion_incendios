@@ -159,8 +159,6 @@ def print_metrics(name, y_true, y_prob, y_pred):
 
     print(f"% acierta cuando HAY incendio (Recall/TPR): {recall_pos:.4f} ({recall_pos*100:.2f}%)")
     print(f"% acierta cuando NO hay incendio (Especificidad/TNR): {specificity:.4f} ({specificity*100:.2f}%)")
-    print(f"Precisión cuando predice incendio (Precision): {precision_pos:.4f} ({precision_pos*100:.2f}%)")
-    print(f"Confusion matrix (TN FP / FN TP): {tn} {fp} / {fn} {tp}")
 
 print_metrics("VALID", y_valid, pred_valid, yhat_valid)
 print_metrics("TEST",  y_test,  pred_test,  yhat_test)
