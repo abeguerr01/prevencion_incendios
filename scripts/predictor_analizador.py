@@ -136,9 +136,8 @@ def pretty_print_eval(metrics: dict):
     else:
         print("ROC-AUC/PR-AUC: No calculable (solo hay una clase en y_true).")
 
-    print(f"Precision={metrics['precision']:.4f} | Recall={metrics['recall']:.4f} | F1={metrics['f1']:.4f}")
+    print(f"Recall={metrics['recall']:.4f} | F1={metrics['f1']:.4f}")
     print(f"TN={metrics['tn']} FP={metrics['fp']} FN={metrics['fn']} TP={metrics['tp']}")
-    print(f"Tasa alertas predichas={metrics['tasa_alertas_predichas']:.4f}")
 
 
 def alert_summary(df_pred: pd.DataFrame, top_k: int = 15):
