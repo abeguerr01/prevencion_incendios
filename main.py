@@ -1,13 +1,22 @@
 #import scripts.obtenerDatosEGIF as egif
 import scripts.obtenerDatosAEMET as aemet
+print("---AEMET---")
 import scripts.creador_prec_7 as prec7
+print("---PRECIPITACION7---")
 import scripts.conversion_lat_long as c_latlon
+print("---LATITUD Y LONGITUD---")
 import scripts.creador_incendios_v2 as civ2
+print("---CREADOR DE INCENDIOS---")
 import scripts.crearDataset as cDataset
+print("---DATASET---")
 import scripts.anadir_formulas_dataset_final as afdf
+print("---DATASET FINAL---")
 import scripts.entrenar_modelo_catboost as entrenarModelo
+print("---CATBOOST---")
 import scripts.filtrar_fecha as ff
+print("---FILTRAT FECHA---")
 import scripts.predictor_analizador as predictor
+print("---PREDICADOR---")
 
 def main():
     print("--- Iniciando proceso secuencial ---")
