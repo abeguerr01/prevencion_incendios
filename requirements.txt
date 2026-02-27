@@ -1,6 +1,10 @@
 pytest-playwright
+playwright
 pandas
+numpy
 openpyxl
 requests
-sklearn
+scikit-learn
 lightgbm
+catboost
+pyproj
