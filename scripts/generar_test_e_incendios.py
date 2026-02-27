@@ -6,7 +6,7 @@ def procesar_csv(archivo_entrada, salida_limpio, salida_incendios):
     # Leer CSV
     df = pd.read_csv(archivo_entrada)
 
-    # 1. Crear CSV limpio (sin columnas incendio) 
+    # 1. Crear CSV limpio 
     columnas_a_eliminar = ["incendio", "inicio_incendio"]
     df_limpio = df.drop(columns=columnas_a_eliminar, errors="ignore")
 
