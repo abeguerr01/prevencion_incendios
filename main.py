@@ -21,8 +21,6 @@ def main():
     # 2. Web incendios
     print(" [2/8] Procesando datos de incendios...")
     # egif.run() # Descomentar si es necesario
-    # la función localizará automáticamente cualquier .xlsx en
-    # data/incendios (no hace falta un nombre fijo)
     civ2.crear_incendios_unico()
     # 3. Dataset
     print(" [3/8] Creando el Dataset base...")

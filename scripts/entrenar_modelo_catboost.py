@@ -10,6 +10,7 @@ from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
 )
+from sklearn.model_selection import train_test_split
 
 # CONFIG / RUTAS
 
@@ -79,18 +80,23 @@ def run():
     df = df[df["fecha"] <= MAX_DATE].copy()
     df = df.sort_values("fecha").reset_index(drop=True)
 
-    # 2) SPLIT TEMPORAL 70/15/15
+    # 2) SPLIT ESTRATIFICADO 70/15/15 (asegurando positivos en cada partición)
+    #    Primero separamos TEST, luego partimos TRAIN+VALID.
+    train_valid, test = train_test_split(
+        df,
+        test_size=1 - (TRAIN_FRAC + VALID_FRAC),  # ~0.15
+        stratify=df[TARGET],
+        random_state=42,
+    )
 
-    cut1 = int(len(df) * TRAIN_FRAC)
-    cut2 = int(len(df) * (TRAIN_FRAC + VALID_FRAC))
-
-    train = df.iloc[:cut1].copy()
-    valid = df.iloc[cut1:cut2].copy()
-    test  = df.iloc[cut2:].copy()
-
-    # Evitar solape exacto de fechas valid/test
-    min_test_date = test["fecha"].min()
-    valid = valid[valid["fecha"] < min_test_date]
+    # De lo que queda (TRAIN+VALID), sacamos VALID manteniendo el 15% total aprox.
+    valid_size_rel = VALID_FRAC / (TRAIN_FRAC + VALID_FRAC)
+    train, valid = train_test_split(
+        train_valid,
+        test_size=valid_size_rel,
+        stratify=train_valid[TARGET],
+        random_state=42,
+    )
 
     print("Rango TRAIN:", train["fecha"].min(), "->", train["fecha"].max())
     print("Rango VALID:", valid["fecha"].min(), "->", valid["fecha"].max())
@@ -100,8 +106,25 @@ def run():
     print("Valid positives:", valid["inicio_incendio"].mean())
     print("Test positives :", test["inicio_incendio"].mean())
 
-    if train["inicio_incendio"].sum() == 0 or valid["inicio_incendio"].sum() == 0 or test["inicio_incendio"].sum() == 0:
-        raise ValueError("Alguna partición no tiene positivos. Cambia el split.")
+    # Nº de positivos por partición
+    train_pos = int(train["inicio_incendio"].sum())
+    valid_pos = int(valid["inicio_incendio"].sum())
+    test_pos  = int(test["inicio_incendio"].sum())
+
+    # Para poder entrenar y evaluar necesitamos al menos algo de señal
+    if train_pos == 0 or test_pos == 0:
+        raise ValueError(
+            "Train o Test no tienen ejemplos positivos. Revisa MAX_DATE, "
+            "la construcción del dataset o los porcentajes de split."
+        )
+
+    has_valid_pos = valid_pos > 0
+    if not has_valid_pos:
+        print(
+            "\n[AVISO] La partición de VALIDACIÓN no contiene positivos "
+            "(solo clase 0). Se entrenará sin usar VALID como eval_set y "
+            "no se reportarán métricas de VALID."
+        )
 
     # FEATURES / TARGET.
 
@@ -144,25 +167,35 @@ def run():
         verbose=200
     )
 
-    model.fit(
-        X_train, y_train,
-        eval_set=(X_valid, y_valid),
-        use_best_model=True
-    )
+    # Si VALID no tiene positivos, evitamos usarlo como conjunto de validación
+    # para el early stopping y simplemente entrenamos sobre TRAIN.
+    if has_valid_pos:
+        model.fit(
+            X_train, y_train,
+            eval_set=(X_valid, y_valid),
+            use_best_model=True
+        )
+    else:
+        model.fit(X_train, y_train)
 
 
     # 6) EVALUAR
 
-    pred_valid = model.predict_proba(X_valid)[:, 1]
     pred_test  = model.predict_proba(X_test)[:, 1]
 
     THRESH = 0.45  
-    yhat_valid = (pred_valid >= THRESH).astype(int)
     yhat_test  = (pred_test  >= THRESH).astype(int)
 
 
 
-    print_metrics("VALID", y_valid, pred_valid, yhat_valid)
+    if has_valid_pos:
+        pred_valid = model.predict_proba(X_valid)[:, 1]
+        yhat_valid = (pred_valid >= THRESH).astype(int)
+        print_metrics("VALID", y_valid, pred_valid, yhat_valid)
+    else:
+        print("\n=== VALID ===")
+        print("No se evalúa VALID porque no contiene ejemplos positivos (solo clase 0).")
+
     print_metrics("TEST",  y_test,  pred_test,  yhat_test)
 
 
