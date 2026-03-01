@@ -21,7 +21,7 @@ Estructura mínima esperada:
 1. Abre una terminal en la carpeta del proyecto, por ejemplo:
 
    ```bash
-   cd D:\aleja\Documents\GitHub\prevencion_incendios
+   cd D:\USER\Documents\GitHub\prevencion_incendios
    ```
 
 2. (Opcional pero recomendado) Crea y activa un entorno virtual:
