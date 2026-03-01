@@ -107,4 +107,5 @@ def crear_v2():
             anterior = actual
             actual = siguiente_fichero(actual)
 
-crear_v2()
+if __name__ == "__name__":
+    crear_v2()

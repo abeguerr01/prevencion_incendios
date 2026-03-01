@@ -38,7 +38,7 @@ def añadir_prec_efectiva_7_dias(datos, alpha=0.4):
                 n = i - j
                 prec_efectiva += precs[j] * math.exp(-alpha * n)
 
-            registro["prec_efectiva_7_dias"] = round(prec_efectiva, 2) #[Alejandro]¿Porque redondeas?
+            registro["prec_efectiva_7_dias"] = round(prec_efectiva, 2)
 
     return datos
 
@@ -54,7 +54,7 @@ def identificadores(provincia):
     for estacion in estaciones:
         if estacion.get("provincia") == provincia:
             string_estaciones +=  estacion.get("indicativo") + "," 
-    return string_estaciones[:-1] # DEVUELVE UNA STRING: "4007Y,4091Y,4096Y,7066Y,7067Y,7072Y,7096B,7103Y,8175,8177A,8178D,8198Y"
+    return string_estaciones[:-1] #devuelve una string con el indicativo: "4007Y,4091Y,4096Y,7066Y,7067Y,7072Y,7096B,7103Y,8175,8177A,8178D,8198Y"
 
 
 def solicitud(fecha_ini, fecha_fin, id_estaciones, api):
@@ -63,11 +63,11 @@ def solicitud(fecha_ini, fecha_fin, id_estaciones, api):
     fecha_fin: "AAAA-MM-DD"
     id_estaciones: "identificacion1,identificacion2,...."
     """
-    #CREACION DE URL
+    #Url
     url = "https://opendata.aemet.es/opendata/api/valores/climatologicos/diarios/datos/fechaini/"
     url += fecha_ini + "T00%3A00%3A00UTC/fechafin/" + fecha_fin + "T23%3A59%3A59UTC/estacion/" + id_estaciones
 
-    #PONER VUESTRA API KEY
+    #Api key
     mi_api_key = api
     querystring = {"api_key":mi_api_key}
 
@@ -75,11 +75,11 @@ def solicitud(fecha_ini, fecha_fin, id_estaciones, api):
         'cache-control': "no-cache"
         }
 
-    #OBTENEMOS RESPUESTA
+    #Respuesta
     response = requests.request("GET", url, headers=headers, params=querystring)
     response = response.json()
 
-    #VOLVEMOS A HACER LA SOLICITUD EN CASO DE QUE NO HAYA SIDO EXISTOSA
+    #Se repite la solicitud otra vez por si no sale bien
     while (response["estado"] != 200):
         response = requests.request("GET", url, headers=headers, params=querystring)
         response = response.json()
@@ -97,11 +97,10 @@ def printear(mensaje):
 
 
 
-####################################### INICIO EJECUCION #######################################
 
 def run():
 
-    #Todas las escaciones de la provincia (lo ideal es cogerlas de un fichero filtado de estaciones.json)
+    #Todas las escaciones de la provincia 
     provincia = "GUADALAJARA"
     id_estaciones = identificadores(provincia)
 
