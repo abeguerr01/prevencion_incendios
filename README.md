@@ -1,5 +1,6 @@
 ## Proyecto de predicción de riesgo de incendios
-
+Repositorio creado por Alejandro Beguer Ruiz y Daniel Rivas Carrasquilla
+--------
 Este repositorio contiene un pipeline completo para construir un dataset meteorológico–incendios, entrenar un modelo CatBoost y generar un fichero de predicciones/alertas.
 
 ### 1. Requisitos previos
