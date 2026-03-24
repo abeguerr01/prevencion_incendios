@@ -1,6 +1,5 @@
 ## Proyecto de predicción de riesgo de incendios
-Repositorio creado por Alejandro Beguer Ruiz y Daniel Rivas Carrasquilla
---------
+  > Repositorio creado por **Alejandro Beguer Ruiz** y **Daniel Rivas Carrasquilla** en I.E.S. Newton-Salas en Villanueva de la Torre.
 Este repositorio contiene un pipeline completo para construir un dataset meteorológico–incendios, entrenar un modelo CatBoost y generar un fichero de predicciones/alertas.
 
 ### 1. Requisitos previos
@@ -100,8 +99,3 @@ Al final verás por consola un resumen de métricas (ROC-AUC, PR-AUC, recall, et
   ```
 
   para regenerar dataset, reentrenar el modelo y obtener nuevas predicciones.
-
-# Prevencion_incendios
-
-Página web *AEMET*: [https://opendata.aemet.es/opendata/api/valores/climatologicos/diarios/datos/fechaini/](https://opendata.aemet.es/opendata/api/valores/climatologicos/diarios/datos/fechaini/)  
-Página web *EGIF*: [https://servicio.mapa.gob.es/incendios/Search/Publico](https://servicio.mapa.gob.es/incendios/Search/Publico)  
