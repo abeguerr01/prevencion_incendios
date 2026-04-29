@@ -1,4 +1,20 @@
-## Proyecto de predicción de riesgo de incendios
+# Proyecto de predicción de riesgo de incendios
+
+## Autores y razón del proyecto
+
+**Autores**:
+- Alejadro Beguer
+- Daniel Rivas
+- Pau Hernandez
+- David Martinez
+
+**Razon del proyecto**:
+Este proyecto ha sido creado con la razon de participar en la primera edición de "Datathon UpData CLM"-  
+Con este proyecto hemos conseguido clasificar a la fase final en donde hemos conseguido llegar 3 equipos de FP de toda la Castilla - La Mancha
+
+---
+
+## Detalles
 
 ### 1. Requisitos previos
 
